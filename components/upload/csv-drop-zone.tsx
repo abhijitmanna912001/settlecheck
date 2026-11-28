@@ -14,6 +14,7 @@ import {
   AttachmentTitle,
 } from "@/components/ui/attachment"
 import { Button } from "@/components/ui/button"
+import { MAX_CSV_BYTES } from "@/components/upload/limits"
 import { cn } from "@/lib/utils"
 
 export type CsvFile = {
@@ -22,16 +23,14 @@ export type CsvFile = {
   text: string
 }
 
-const MAX_BYTES = 2 * 1024 * 1024
-
 // Returns a friendly message, or null if the file is acceptable.
 // We check the extension because the MIME type for CSV differs between systems.
 function getFileError(file: File) {
   if (!file.name.toLowerCase().endsWith(".csv")) {
     return "That isn't a CSV file. Choose a file ending in .csv."
   }
-  if (file.size > MAX_BYTES) {
-    return "That file is larger than 2 MB. Try a shorter date range."
+  if (file.size > MAX_CSV_BYTES) {
+    return "That file is larger than 500 KB. Try a shorter date range."
   }
   if (file.size === 0) {
     return "That file is empty. Download it again and retry."
@@ -176,7 +175,7 @@ export function CsvDropZone({
           <Upload className="size-6 text-muted-foreground" aria-hidden />
           <span>{isReading ? "Reading file…" : `Drop your ${label} here`}</span>
           <span className="font-normal text-muted-foreground">
-            or click to browse. CSV only, up to 2 MB.
+            or click to browse. CSV only, up to 500 KB.
           </span>
         </Button>
       )}
