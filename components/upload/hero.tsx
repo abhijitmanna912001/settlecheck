@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils"
 
 export function HeroIntro() {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <Badge
         variant="outline"
         className="h-auto gap-1.5 bg-background/70 px-3 py-1 text-primary backdrop-blur dark:text-emerald-300"
@@ -24,13 +24,17 @@ export function HeroIntro() {
         <Store aria-hidden />
         For online sellers
       </Badge>
-      <h1 className="text-3xl font-semibold tracking-tighter text-balance sm:text-4xl lg:text-5xl">
+      {/* Grows with the column (40px at 1024, 48px at 1280, 60px at 1536),
+          so the green part always fits on one line beside the form. */}
+      <h1 className="text-3xl font-semibold tracking-tighter text-balance sm:text-4xl lg:text-[2.5rem] lg:leading-[1.1] xl:text-5xl 2xl:text-6xl">
         Find the payments that{" "}
         <span className="text-emerald-700 dark:text-emerald-300">
           never reached your bank.
         </span>
       </h1>
-      <p className="text-lg text-pretty text-muted-foreground">
+      {/* max-w-xl: a wide column would otherwise make the lines too long to
+          read comfortably. */}
+      <p className="max-w-xl text-lg text-pretty text-muted-foreground">
         Compare your payment gateway&apos;s settlement report with your bank
         statement in seconds.
       </p>
@@ -39,7 +43,10 @@ export function HeroIntro() {
 }
 
 const trustPoints = [
-  { icon: ShieldCheck, text: "Your files are only used for this check" },
+  {
+    icon: ShieldCheck,
+    text: "We don't store your uploaded files. Only check results are saved.",
+  },
   { icon: Calculator, text: "Numbers are calculated, not guessed by AI" },
   { icon: Banknote, text: "Understands UTRs, NEFT and IMPS credits" },
   { icon: Languages, text: "Explained in English or Hinglish" },
@@ -47,8 +54,8 @@ const trustPoints = [
 
 export function TrustPoints() {
   return (
-    // Two columns on desktop, so the example card below fits on screen.
-    <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-x-6">
+    // Two columns from 640px. One column on phones.
+    <ul className="grid gap-3 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-4">
       {trustPoints.map(({ icon: Icon, text }) => (
         <li key={text} className="flex items-center gap-3">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-emerald-300">
@@ -61,48 +68,47 @@ export function TrustPoints() {
   )
 }
 
-// Made-up numbers to show what a result looks like, styled as a small app
-// window. Labelled "Example result" so nobody mistakes it for their own data,
-// and hidden from screen readers because it is decoration, not content.
+// Made-up numbers to show what a result looks like. Labelled "Example
+// result" so nobody mistakes it for their own data, and hidden from screen
+// readers because it is decoration, not content. It uses the same card, badge
+// and money styles as the real results, so it reads as a preview of them.
 export function ExamplePreview({ className }: { className?: string }) {
   return (
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none overflow-hidden rounded-2xl border bg-card shadow-2xl shadow-primary/10 dark:shadow-black/40",
+        "pointer-events-none overflow-hidden rounded-2xl border bg-card shadow-lg shadow-black/5 dark:shadow-black/30",
         className
       )}
     >
-      <div className="flex items-center gap-1.5 border-b bg-muted px-4 py-2.5">
-        <span className="size-2.5 rounded-full bg-foreground/15" />
-        <span className="size-2.5 rounded-full bg-foreground/15" />
-        <span className="size-2.5 rounded-full bg-foreground/15" />
-        <span className="flex-1 text-center text-xs font-medium text-foreground/75">
+      <div className="flex items-center justify-between gap-3 border-b bg-muted/50 px-5 py-2.5 text-xs">
+        <span className="font-medium tracking-wide text-foreground/75 uppercase">
           Example result
         </span>
-        {/* Same width as the three dots, so the title stays centred. */}
-        <span className="w-[39px]" />
+        <span className="text-foreground/70">Sample data</span>
       </div>
-      <div className="flex flex-col gap-4 p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-3xl font-semibold tracking-tight tabular-nums">
-              {formatRupees(113728)}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              hasn&apos;t reached your bank
-            </p>
-          </div>
-          <ExceptionBadge type="missing_credit" />
+      {/* Stacked while the column is narrow. From 1280px the total sits
+          beside the breakdown. */}
+      <div className="grid gap-5 p-5 xl:grid-cols-[auto_minmax(0,1fr)] xl:items-center xl:gap-8">
+        <div className="flex flex-col gap-1">
+          <p className="text-3xl font-semibold tracking-tight tabular-nums xl:text-4xl">
+            {formatRupees(113728)}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            hasn&apos;t reached your bank
+          </p>
         </div>
         <div className="flex flex-col divide-y rounded-xl border text-sm">
           {[
             { type: "missing_credit" as const, amount: 112000 },
             { type: "short_credit" as const, amount: 1728 },
           ].map(({ type, amount }) => (
-            <div key={type} className="flex items-center justify-between p-3">
+            <div
+              key={type}
+              className="flex items-center justify-between gap-3 px-3 py-2.5"
+            >
               <ExceptionBadge type={type} />
-              <span className="font-medium tabular-nums">
+              <span className="font-semibold tabular-nums">
                 {formatRupees(amount)}
               </span>
             </div>
@@ -134,14 +140,17 @@ const howItWorks = [
 export function HowItWorks() {
   return (
     <section aria-labelledby="how-it-works" className="flex flex-col gap-6">
-      <h2 id="how-it-works" className="text-xl font-semibold tracking-tight">
+      <h2
+        id="how-it-works"
+        className="text-xl font-semibold tracking-tight sm:text-2xl"
+      >
         How it works
       </h2>
       <ol className="grid gap-4 sm:grid-cols-3">
         {howItWorks.map(({ icon: Icon, title, text }, index) => (
           <li
             key={title}
-            className="flex flex-col gap-3 rounded-2xl border bg-card/60 p-5"
+            className="flex flex-col gap-3 rounded-2xl border bg-card/60 p-5 sm:p-6"
           >
             <div className="flex items-center gap-3">
               <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-emerald-300">
@@ -151,7 +160,7 @@ export function HowItWorks() {
                 Step {index + 1}
               </span>
             </div>
-            <h3 className="font-medium">{title}</h3>
+            <h3 className="text-base font-medium">{title}</h3>
             <p className="text-sm text-muted-foreground">{text}</p>
           </li>
         ))}

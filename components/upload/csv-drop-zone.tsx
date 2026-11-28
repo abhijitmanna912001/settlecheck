@@ -1,6 +1,12 @@
 "use client"
 
-import { CircleAlert, FileSpreadsheet, Upload, X } from "lucide-react"
+import {
+  CircleAlert,
+  CircleCheck,
+  FileSpreadsheet,
+  Upload,
+  X,
+} from "lucide-react"
 import { useRef, useState } from "react"
 import { flushSync } from "react-dom"
 
@@ -48,10 +54,15 @@ export function CsvDropZone({
   label,
   value,
   onChange,
+  hasIssues = false,
 }: {
   label: string
   value: CsvFile | null
   onChange: (file: CsvFile | null) => void
+  // True when the last check found a problem in this file. The file row then
+  // turns red instead of green, so it doesn't look ready while errors are
+  // listed under it.
+  hasIssues?: boolean
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const browseRef = useRef<HTMLButtonElement>(null)
@@ -140,14 +151,45 @@ export function CsvDropZone({
         }}
       />
 
+      {/* The empty and the chosen state are the same height (min-h-18) with
+          the same icon circle, so the card doesn't jump when a file is added.
+          Chosen: a solid green border, a tint and a tick. If the check found
+          a problem in the file, the same row is red with an alert icon. */}
       {value ? (
-        <Attachment className={cn("w-full", isDragging && "border-primary")}>
-          <AttachmentMedia>
+        <Attachment
+          className={cn(
+            "min-h-18 w-full gap-3 has-data-[slot=attachment-content]:px-4",
+            hasIssues
+              ? "border-destructive/40 bg-destructive/5"
+              : "border-primary/40 bg-primary/5",
+            isDragging && "border-primary ring-4 ring-primary/15"
+          )}
+        >
+          <AttachmentMedia
+            className={cn(
+              "rounded-full [&_svg:not([class*='size-'])]:size-5",
+              hasIssues
+                ? "bg-destructive/10 text-destructive"
+                : "bg-primary/10 text-primary dark:text-emerald-300"
+            )}
+          >
             <FileSpreadsheet aria-hidden />
           </AttachmentMedia>
           <AttachmentContent>
             <AttachmentTitle>{value.name}</AttachmentTitle>
-            <AttachmentDescription>
+            <AttachmentDescription className="flex items-center gap-1.5 text-foreground/70">
+              {hasIssues ? (
+                <CircleAlert
+                  className="size-3.5 shrink-0 text-destructive"
+                  aria-hidden
+                />
+              ) : (
+                <CircleCheck
+                  className="size-3.5 shrink-0 text-primary dark:text-emerald-300"
+                  aria-hidden
+                />
+              )}
+              {hasIssues ? "Needs attention" : "Added"} ·{" "}
               {formatSize(value.size)}
             </AttachmentDescription>
           </AttachmentContent>
@@ -167,17 +209,23 @@ export function CsvDropZone({
           ref={browseRef}
           variant="outline"
           className={cn(
-            "h-auto w-full justify-start gap-3 rounded-2xl border-2 border-dashed bg-transparent px-4 py-4 text-left whitespace-normal hover:border-primary/40 hover:bg-primary/5",
-            isDragging && "border-primary bg-primary/10"
+            "group/drop h-auto min-h-18 w-full justify-start gap-3 rounded-2xl border-2 border-dashed bg-transparent px-4 py-3 text-left whitespace-normal duration-200 hover:border-primary/50 hover:bg-primary/5",
+            // While a file is held over it: solid border, stronger tint, a ring.
+            isDragging &&
+              "border-solid border-primary bg-primary/10 ring-4 ring-primary/15"
           )}
           onClick={() => inputRef.current?.click()}
         >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-emerald-300">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-200 group-hover/drop:-translate-y-0.5 motion-reduce:transition-none dark:text-emerald-300">
             <Upload className="size-5" aria-hidden />
           </span>
           <span className="flex min-w-0 flex-col gap-0.5">
             <span>
-              {isReading ? "Reading file…" : `Drop your ${label} here`}
+              {isReading
+                ? "Reading file…"
+                : isDragging
+                  ? `Release to add your ${label}`
+                  : `Drop your ${label} here`}
             </span>
             {/* Darker than muted-foreground so it keeps 4.5:1 on the hover and
                 drag tints. */}
@@ -189,7 +237,10 @@ export function CsvDropZone({
       )}
 
       {error && (
-        <p role="alert" className="flex items-start gap-2 text-destructive">
+        <p
+          role="alert"
+          className="flex items-start gap-2 text-sm text-destructive"
+        >
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           {error}
         </p>

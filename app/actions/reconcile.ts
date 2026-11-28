@@ -1,7 +1,8 @@
 "use server"
 
 // A thin layer between the upload form and the engine: validate the input, call
-// reconcile(), and turn errors into a ReconcileOutcome.
+// reconcile(), and turn errors into a ReconcileOutcome. A successful upload is
+// also saved to the database. The sample run is not: it is the same every time.
 
 import { cookies } from "next/headers"
 
@@ -11,6 +12,7 @@ import { LANGUAGE_COOKIE, parseLanguage } from "@/components/language-cookie"
 import { MAX_CSV_BYTES } from "@/components/upload/limits"
 import { InputValidationError } from "@/lib/csv"
 import { reconcile } from "@/lib/reconciliation"
+import { trySaveRun } from "@/lib/run-store"
 
 export async function reconcileSample(): Promise<ReconcileOutcome> {
   try {
@@ -49,12 +51,20 @@ export async function reconcileUpload(
       return { status: "error" }
     }
 
+    const runLanguage = parseLanguage(language)
     const result = reconcile({
       settlementCsv: await settlement.text(),
       bankCsv: await bank.text(),
       statementEndDate,
-      language: parseLanguage(language),
+      language: runLanguage,
     })
+
+    // Reached only when reconcile() succeeded: a refused upload throws above
+    // and is never saved. Saving is best-effort. trySaveRun never throws and
+    // gives up after a few seconds, so a database problem is logged on the
+    // server and the merchant still gets this result, unchanged.
+    await trySaveRun(result, { statementEndDate, language: runLanguage })
+
     return { status: "ok", result }
   } catch (error) {
     if (error instanceof InputValidationError) {

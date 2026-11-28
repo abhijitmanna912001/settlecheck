@@ -4,6 +4,25 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The one page container. The header, main and footer all use it, so their
+   edges always line up and the width is decided in a single place.
+   max-w-386 is 1544px: 1480px of content plus 32px of padding on each side. */
+@utility page-shell {
+    @apply mx-auto w-full max-w-386 px-4 sm:px-6 lg:px-8;
+}
+
+/* The match ring fills from empty to its real value once, when it appears.
+   Only the start is given, so it always ends on the value set in the markup. */
+@theme {
+    --animate-ring-draw: ring-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+    @keyframes ring-draw {
+        from {
+            stroke-dasharray: 0 100;
+        }
+    }
+}
+
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: var(--font-sans);

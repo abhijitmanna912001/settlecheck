@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 
 import type { ReconcileOutcome } from "@/app/actions/outcome"
 import { reconcileSample, reconcileUpload } from "@/app/actions/reconcile"
+import { fadeIn } from "@/components/results/fade-in"
 import { ResultsSkeleton } from "@/components/results/results-skeleton"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -27,6 +28,7 @@ import {
 } from "@/components/upload/stepper"
 import { useLanguage } from "@/components/use-language"
 import type { InputIssue, ReconcileResult } from "@/lib/types"
+import { cn } from "@/lib/utils"
 
 export function UploadForm() {
   const [settlement, setSettlement] = useState<CsvFile | null>(null)
@@ -178,25 +180,34 @@ export function UploadForm() {
           className="pointer-events-none absolute -top-8 -left-24 -z-10 size-72 rounded-full bg-primary/15 blur-3xl lg:size-[28rem] dark:bg-primary/20"
         />
 
-        {/* Phones: one column (intro, form, trust points). From 1024px: the
-            hero on the left and the form on the right. */}
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-16 lg:pt-2">
-          <div className="flex flex-col gap-8 lg:gap-6">
+        {/* Phones and tablets: one column (intro, form, trust points), kept
+            to a readable 672px. From 1024px: the hero on the left and the
+            form on the right. The hero column is slightly wider so the
+            headline stays on two lines. */}
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-12 lg:pt-4 xl:gap-20">
+          <div className={cn("flex flex-col gap-8", fadeIn(0))}>
             <HeroIntro />
             {/* Desktop copies. Only one copy of each is ever displayed, so
                 keyboard and screen reader users meet it once, in the order
                 they see it. */}
-            <div className="hidden flex-col gap-6 lg:flex">
+            <div className="hidden flex-col gap-8 lg:flex">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {sampleButton("")}
+                <span className="text-sm text-muted-foreground">
+                  No files yet? Try a sample reconciliation.
+                </span>
+              </div>
               <TrustPoints />
-              <div>{sampleButton("")}</div>
-              {/* Overlaps the step card by 24px (the 64px gap plus 24),
-                  which stays inside the card's 32px padding, so it never
-                  covers a control. It also ignores clicks. */}
-              <ExamplePreview className="relative z-10 -mr-22" />
+              <ExamplePreview />
             </div>
           </div>
 
-          <Card className="gap-0 p-6 shadow-xl shadow-black/5 sm:p-8 dark:shadow-black/30">
+          <Card
+            className={cn(
+              "gap-0 p-6 shadow-lg shadow-black/5 sm:p-8 dark:shadow-black/30",
+              fadeIn(1)
+            )}
+          >
             <Stepper>
               <StepperItem
                 step={1}
@@ -208,6 +219,7 @@ export function UploadForm() {
               >
                 <CsvDropZone
                   label="settlement report"
+                  hasIssues={issuesFor("settlementCsv").length > 0}
                   value={settlement}
                   onChange={(file) => {
                     setSettlement(file)
@@ -227,6 +239,7 @@ export function UploadForm() {
               >
                 <CsvDropZone
                   label="bank statement"
+                  hasIssues={issuesFor("bankCsv").length > 0}
                   value={bank}
                   onChange={(file) => {
                     setBank(file)
@@ -272,9 +285,11 @@ export function UploadForm() {
                 </Alert>
               )}
 
+              {/* Disabled is grey rather than a faded green, so it can't be
+                  mistaken for a button that is ready to press. */}
               <Button
                 size="lg"
-                className="h-12 w-full text-base"
+                className="h-12 w-full text-base shadow-sm shadow-primary/25 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none"
                 disabled={missing.length > 0}
                 onClick={reconcile}
               >
@@ -298,7 +313,12 @@ export function UploadForm() {
           </div>
         </div>
 
-        <div className="mx-auto mt-16 w-full max-w-2xl lg:mt-24 lg:max-w-none">
+        <div
+          className={cn(
+            "mx-auto mt-16 w-full max-w-2xl lg:mt-24 lg:max-w-none",
+            fadeIn(2)
+          )}
+        >
           <HowItWorks />
         </div>
       </div>
