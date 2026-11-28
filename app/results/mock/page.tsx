@@ -16,7 +16,9 @@ export default async function Page() {
   // The engine already ranks exceptions largest first, so we keep its order.
   const rows = result.exceptions.map((exception) => ({
     exception,
-    // Use the explanation if the result already has one, otherwise stream it.
+    // Use the explanation if the result already has one, otherwise stream a
+    // mock one, to preview the explanation phase. A real page would pass
+    // `exception.explanation` as is, and null shows the type description.
     explanation: exception.explanation ?? (
       <StreamedExplanation exception={exception} />
     ),

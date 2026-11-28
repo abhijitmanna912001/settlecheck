@@ -35,7 +35,10 @@ export type ExceptionRow = {
   exception: Exception
   // A ReactNode, not a string: either plain text (explanation already in the
   // result) or a <Suspense> node that streams in from the server.
-  explanation: ReactNode
+  // null until the explanation phase exists.
+  explanation: ReactNode | null
+  // What this type of exception means in general, in the reader's language.
+  description: ReactNode
 }
 
 function referenceOf(exception: Exception) {
@@ -76,7 +79,7 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map(({ exception, explanation }) => (
+          {rows.map(({ exception, explanation, description }) => (
             // The whole row is clickable for mouse users. Keyboard users use
             // the reference button, because a <tr> can't take focus.
             <TableRow
@@ -107,7 +110,7 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
                 <AmountCell exception={exception} />
               </TableCell>
               <TableCell className="hidden w-full min-w-64 whitespace-normal text-muted-foreground sm:table-cell">
-                <div className="line-clamp-2">{explanation}</div>
+                <div className="line-clamp-2">{explanation ?? description}</div>
               </TableCell>
             </TableRow>
           ))}
@@ -120,6 +123,7 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
             <ExceptionDetails
               exception={selected.exception}
               explanation={selected.explanation}
+              description={selected.description}
             />
           )}
         </SheetContent>
@@ -174,7 +178,11 @@ function ReferenceButton({
   )
 }
 
-function ExceptionDetails({ exception, explanation }: ExceptionRow) {
+function ExceptionDetails({
+  exception,
+  explanation,
+  description,
+}: ExceptionRow) {
   const details = [
     { label: "Settlement reference", value: exception.settlementRef },
     {
@@ -208,9 +216,16 @@ function ExceptionDetails({ exception, explanation }: ExceptionRow) {
 
       <div className="flex flex-col gap-6 overflow-y-auto px-6 pb-6">
         <section className="flex flex-col gap-2">
-          <h3 className="font-medium">Explanation</h3>
-          <div className="leading-relaxed">{explanation}</div>
+          <h3 className="font-medium">What this means</h3>
+          <div className="leading-relaxed">{description}</div>
         </section>
+
+        {explanation !== null && (
+          <section className="flex flex-col gap-2">
+            <h3 className="font-medium">Explanation</h3>
+            <div className="leading-relaxed">{explanation}</div>
+          </section>
+        )}
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
           {details.map(({ label, value }) => (

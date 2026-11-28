@@ -5,6 +5,7 @@ import {
   type ExceptionRow,
 } from "@/components/results/exceptions-table"
 import { SummaryCards } from "@/components/results/summary-cards"
+import { TypeDescription } from "@/components/results/type-description"
 import {
   Card,
   CardContent,
@@ -15,14 +16,21 @@ import {
 import type { ReconcileSummary } from "@/lib/types"
 
 // Knows nothing about where explanations come from: each row already carries
-// its explanation as text or as a streaming node.
+// its explanation as text, as a streaming node, or as null. This server
+// component adds the type description, which the table shows when the
+// explanation is null.
 export function ResultsView({
   summary,
   rows,
 }: {
   summary: ReconcileSummary
-  rows: ExceptionRow[]
+  rows: Omit<ExceptionRow, "description">[]
 }) {
+  const tableRows = rows.map((row) => ({
+    ...row,
+    description: <TypeDescription type={row.exception.type} />,
+  }))
+
   return (
     <div className="flex flex-col gap-6">
       <SummaryCards summary={summary} />
@@ -38,7 +46,7 @@ export function ResultsView({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ExceptionsTable rows={rows} />
+            <ExceptionsTable rows={tableRows} />
           </CardContent>
         </Card>
       ) : (
