@@ -196,6 +196,8 @@ function CalendarDayButton({
 
   return (
     <Button
+      // Missing in the registry version: without it arrow keys never move focus.
+      ref={ref}
       variant="ghost"
       size="icon"
       data-day={day.date.toLocaleDateString(locale?.code)}
