@@ -32,13 +32,21 @@ export function ResultsView({
       <SummaryCards summary={summary} animate={animate} />
 
       {rows.length > 0 ? (
-        <Card className={cn("shadow-sm", fadeIn(4))}>
+        // overflow-visible from 640px: the card's default overflow-hidden
+        // would stop the table header from sticking while you scroll.
+        <Card
+          className={cn(
+            // Tighter padding on phones so all table columns fit.
+            "shadow-sm [--card-spacing:--spacing(3)] sm:overflow-visible sm:[--card-spacing:--spacing(6)]",
+            fadeIn(4)
+          )}
+        >
           <CardHeader>
             <CardTitle>
               <h2>Exceptions</h2>
             </CardTitle>
             <CardDescription>
-              Largest amount first. Choose a reference for full details.
+              Largest amount first. Choose a row for full details.
             </CardDescription>
           </CardHeader>
           <CardContent>

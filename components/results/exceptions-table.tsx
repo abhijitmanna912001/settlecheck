@@ -1,6 +1,7 @@
 "use client"
 
 import { format, isValid, parseISO } from "date-fns"
+import { ChevronRight } from "lucide-react"
 import { useRef, useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 
@@ -12,6 +13,8 @@ import {
   daysLate,
   moneyCategory,
 } from "@/components/results/money"
+import { categoryStyle } from "@/components/results/category-style"
+import { CopyButton } from "@/components/results/copy-button"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -56,12 +59,25 @@ function formatDate(value: string) {
 const PAGE_SIZE = 200
 const count = new Intl.NumberFormat("en-IN")
 
-export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
+export function ExceptionsTable({
+  rows,
+  maxAmount,
+  alwaysShowCount = false,
+}: {
+  rows: ExceptionRow[]
+  // Largest amount in the whole tab (not just the search matches), so the
+  // bars keep their size while someone types.
+  maxAmount: number
+  // While searching, "Showing X of Y" counts the matches even when short.
+  alwaysShowCount?: boolean
+}) {
   // Kept separate from `open` so the drawer keeps its content while it
   // animates closed.
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const selected = rows.find((row) => row.exception.id === selectedId)
+  // Read out by screen readers after a copy.
+  const [announcement, setAnnouncement] = useState("")
 
   const [limit, setLimit] = useState(PAGE_SIZE)
   // A slice from the start keeps the order the rows arrived in.
@@ -81,62 +97,105 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
     setOpen(true)
   }
 
+  // Small uppercase labels on a solid background, so rows don't show through
+  // while it sticks under the 64px site header. Phones keep the sideways
+  // scroll, where sticky can't work, so it only sticks from 640px up.
+  const head =
+    "h-10 bg-muted px-2 text-xs font-medium tracking-wide text-foreground/75 uppercase first:rounded-l-lg last:rounded-r-lg sm:sticky sm:px-3 sm:top-16 sm:z-10"
+
   return (
     <>
-      <Table>
+      <Table containerClassName="sm:overflow-visible">
         <TableCaption className="sr-only">
-          Exceptions, largest amount first. Choose a reference to see full
-          details.
+          Exceptions, largest amount first. Use the View button on a row to see
+          full details.
         </TableCaption>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Type</TableHead>
-            <TableHead className="hidden sm:table-cell">Reference</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
-            <TableHead className="hidden sm:table-cell">Explanation</TableHead>
+        <TableHeader className="[&_tr]:border-b-0">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className={head}>Type</TableHead>
+            <TableHead className={cn(head, "hidden sm:table-cell")}>
+              Reference
+            </TableHead>
+            <TableHead className={cn(head, "text-right")}>Amount</TableHead>
+            <TableHead className={cn(head, "hidden sm:table-cell")}>
+              Explanation
+            </TableHead>
+            <TableHead className={head}>
+              <span className="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {visibleRows.map(({ exception, explanation, description }) => (
-            // The whole row is clickable for mouse users. Keyboard users use
-            // the reference button, because a <tr> can't take focus.
-            <TableRow
-              key={exception.id}
-              // A light tint: muted text must keep 4.5:1 on it.
-              className="cursor-pointer hover:bg-primary/[0.03] has-focus-visible:bg-primary/[0.03] [&>td]:py-4"
-              onClick={() => openRow(exception.id)}
-            >
-              {/* On phones the reference sits under the badge, so the amount
-                  still fits. Only one of the two buttons is ever displayed;
-                  the hidden one can't be focused or read out. */}
-              <TableCell>
-                <div className="flex flex-col items-start gap-1.5">
-                  <ExceptionBadge type={exception.type} />
-                  <ReferenceButton
-                    className="sm:hidden"
-                    exception={exception}
-                    onClick={() => openRow(exception.id)}
-                  />
-                </div>
-              </TableCell>
-              <TableCell className="hidden sm:table-cell">
-                <ReferenceButton
-                  exception={exception}
-                  onClick={() => openRow(exception.id)}
-                />
-              </TableCell>
-              <TableCell className="text-right">
-                <AmountCell exception={exception} />
-              </TableCell>
-              <TableCell className="hidden w-full min-w-64 whitespace-normal text-muted-foreground sm:table-cell">
-                <div className="line-clamp-2">{explanation ?? description}</div>
-              </TableCell>
-            </TableRow>
-          ))}
+          {visibleRows.map(({ exception, explanation, description }) => {
+            const reference = referenceOf(exception)
+            return (
+              // The whole row is clickable for mouse users. Keyboard users
+              // use the View button, because a <tr> can't take focus.
+              <TableRow
+                key={exception.id}
+                // A light tint: muted text must keep 4.5:1 on it.
+                className="group/row cursor-pointer hover:bg-primary/[0.03] has-focus-visible:bg-primary/[0.03] [&>td]:px-2 [&>td]:py-4 sm:[&>td]:px-3 [&>td:last-child]:px-1 sm:[&>td:last-child]:pr-2"
+                onClick={() => openRow(exception.id)}
+              >
+                {/* The 3px edge in the category colour is a shadow on the
+                    first cell. The badge says the same in text. */}
+                <TableCell
+                  className={categoryStyle[moneyCategory(exception)].rowEdge}
+                >
+                  <div className="flex flex-col items-start gap-1.5 pl-1">
+                    <ExceptionBadge type={exception.type} />
+                    {/* Phones: the reference sits under the badge. */}
+                    <ReferenceChip
+                      reference={reference}
+                      className="sm:hidden"
+                    />
+                  </div>
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
+                  <div className="flex items-center gap-1">
+                    <ReferenceChip reference={reference} />
+                    {/* Shown on row hover and on keyboard focus. */}
+                    <CopyButton
+                      value={reference}
+                      onResult={setAnnouncement}
+                      className="opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
+                    />
+                  </div>
+                </TableCell>
+                <TableCell className="text-right">
+                  <AmountCell exception={exception} maxAmount={maxAmount} />
+                </TableCell>
+                <TableCell className="hidden w-full min-w-64 whitespace-normal text-muted-foreground sm:table-cell">
+                  <div className="line-clamp-2">
+                    {explanation ?? description}
+                  </div>
+                </TableCell>
+                <TableCell className="w-10 text-right">
+                  {/* Always visible on phones, which have no hover. */}
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`View details for ${reference}`}
+                    className="sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      openRow(exception.id)
+                    }}
+                  >
+                    <ChevronRight aria-hidden />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            )
+          })}
         </TableBody>
       </Table>
 
-      {rows.length > PAGE_SIZE && (
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+
+      {(alwaysShowCount || rows.length > PAGE_SIZE) && (
         <div className="mt-4 flex flex-col items-center gap-3">
           <p
             ref={statusRef}
@@ -170,9 +229,16 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
   )
 }
 
-// The label under the amount says what kind of money it is. Late rows have
-// an amount of 0 by contract, so they show a label instead of "₹0.00".
-function AmountCell({ exception }: { exception: Exception }) {
+// Late rows have an amount of 0 by contract, so they show a label instead of
+// "₹0". Other rows get a thin bar sized against the largest amount in the
+// tab. The bar is decoration: the amount and label carry the meaning.
+function AmountCell({
+  exception,
+  maxAmount,
+}: {
+  exception: Exception
+  maxAmount: number
+}) {
   const category = moneyCategory(exception)
   if (category === "late") {
     return (
@@ -181,41 +247,51 @@ function AmountCell({ exception }: { exception: Exception }) {
       </span>
     )
   }
+  // At least 3%, so a tiny amount still shows a sliver.
+  const width =
+    maxAmount > 0 ? Math.max(3, (exception.amountAtRisk / maxAmount) * 100) : 0
   return (
-    <div className="flex flex-col items-end gap-0.5">
-      <span className="font-semibold tabular-nums">
-        {formatRupees(exception.amountAtRisk)}
+    <div className="flex items-center justify-end gap-3">
+      <span
+        aria-hidden
+        className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-muted md:block"
+      >
+        <span
+          className={cn(
+            "block h-full rounded-full",
+            categoryStyle[category].edge
+          )}
+          style={{ width: `${width}%` }}
+        />
       </span>
-      <span className="text-xs text-muted-foreground">
-        {categoryLabel[category]}
-      </span>
+      <div className="flex flex-col items-end gap-0.5">
+        <span className="font-semibold tabular-nums">
+          {formatRupees(exception.amountAtRisk)}
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {categoryLabel[category]}
+        </span>
+      </div>
     </div>
   )
 }
 
-function ReferenceButton({
-  exception,
-  onClick,
+function ReferenceChip({
+  reference,
   className,
 }: {
-  exception: Exception
-  onClick: () => void
+  reference: string
   className?: string
 }) {
   return (
-    <Button
-      variant="link"
+    <span
       className={cn(
-        "h-auto max-w-36 justify-start p-0 sm:max-w-48 dark:text-emerald-300",
+        "max-w-28 truncate rounded-md border bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-foreground/80 sm:max-w-44",
         className
       )}
-      onClick={onClick}
     >
-      <span className="sr-only">View details for </span>
-      <span className="truncate font-mono text-xs">
-        {referenceOf(exception)}
-      </span>
-    </Button>
+      {reference}
+    </span>
   )
 }
 
@@ -224,8 +300,15 @@ function ExceptionDetails({
   explanation,
   description,
 }: ExceptionRow) {
-  const details = [
-    { label: "Settlement reference", value: exception.settlementRef },
+  // The drawer is modal, so screen readers can't hear the table's status
+  // line while it is open. It announces copies itself.
+  const [announcement, onCopied] = useState("")
+  const details: { label: string; value?: string | null; copy?: boolean }[] = [
+    {
+      label: "Settlement reference",
+      value: exception.settlementRef,
+      copy: true,
+    },
     {
       label: "Settlement date",
       value: exception.settlementDate && formatDate(exception.settlementDate),
@@ -239,7 +322,11 @@ function ExceptionDetails({
   // the candidates get their own list below instead of "Not found".
   const candidates = exception.candidateBankRefs ?? []
   if (candidates.length === 0) {
-    details.splice(2, 0, { label: "Bank reference", value: exception.bankRef })
+    details.splice(2, 0, {
+      label: "Bank reference",
+      value: exception.bankRef,
+      copy: true,
+    })
   }
   const delay =
     exception.type === "late_settlement" ? daysLate(exception) : null
@@ -274,16 +361,23 @@ function ExceptionDetails({
         )}
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-          {details.map(({ label, value }) => (
+          {details.map(({ label, value, copy }) => (
             <div key={label} className="contents">
               <dt className="text-muted-foreground">{label}</dt>
               {/* break-all: bank references can be very long with no spaces */}
-              <dd className="font-mono text-xs break-all">
+              <dd className="flex items-start gap-1 font-mono text-xs break-all">
                 {value ?? "Not found"}
+                {copy && value && (
+                  <CopyButton value={value} onResult={onCopied} />
+                )}
               </dd>
             </div>
           ))}
         </dl>
+
+        <p role="status" className="sr-only">
+          {announcement}
+        </p>
 
         {candidates.length > 0 && (
           <section className="flex flex-col gap-2">
@@ -297,8 +391,12 @@ function ExceptionDetails({
             {/* Earliest first, in the order the engine gives them. */}
             <ol className="flex flex-col gap-1">
               {candidates.map((ref) => (
-                <li key={ref} className="font-mono text-xs break-all">
+                <li
+                  key={ref}
+                  className="flex items-start gap-1 font-mono text-xs break-all"
+                >
                   {ref}
+                  <CopyButton value={ref} onResult={onCopied} />
                 </li>
               ))}
             </ol>
