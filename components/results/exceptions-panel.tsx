@@ -1,6 +1,6 @@
 "use client"
 
-import { Download, Search, X } from "lucide-react"
+import { Download, Inbox, Search, SearchX, X } from "lucide-react"
 import { useDeferredValue, useRef, useState } from "react"
 
 import {
@@ -110,25 +110,29 @@ export function ExceptionsPanel({ rows }: { rows: ExceptionRow[] }) {
             padding keeps the active underline inside the scroll area. */}
         <TabsList
           variant="line"
-          className="h-auto max-w-full justify-start gap-1 overflow-x-auto pb-2"
+          className="h-auto max-w-full justify-start gap-2 overflow-x-auto pb-2"
         >
           {filters.map(({ value, label }) => (
+            // The active filter gets a green underline, full-strength text
+            // and a green count, so it stands out three ways.
             <TabsTrigger
               key={value}
               value={value}
-              className="group/tab flex-none px-3 py-1.5"
+              className="group/tab flex-none px-3 py-2 data-active:after:bg-primary"
             >
               {label}
               {/* Totals for the group, not search matches. */}
-              <span className="rounded-full bg-muted px-1.5 text-xs text-foreground/70 tabular-nums group-data-active/tab:bg-primary/10 group-data-active/tab:text-emerald-800 dark:group-data-active/tab:text-emerald-200">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-foreground/70 tabular-nums transition-colors group-data-active/tab:bg-primary/10 group-data-active/tab:text-emerald-800 dark:group-data-active/tab:text-emerald-200">
                 {rowsFor(rows, value).length}
               </span>
             </TabsTrigger>
           ))}
         </TabsList>
 
+        {/* The search box and the export button are both 36px tall, so they
+            line up on one row from 640px. */}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative flex-1 lg:w-64 lg:flex-none">
+          <div className="relative flex-1 lg:w-72 lg:flex-none xl:w-80">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
@@ -157,19 +161,29 @@ export function ExceptionsPanel({ rows }: { rows: ExceptionRow[] }) {
       {/* Only the active panel is mounted, so switching tabs gives a fresh
           table that starts again at its first 200 rows. The outgoing panel
           stays for one frame while it unmounts (data-ending-style); hiding it
-          stops two tables flashing on screen together. */}
+          stops two tables flashing on screen together. The quick fade runs
+          when a panel mounts, so it plays on a filter change but not while
+          someone types in the search box. */}
       {filters.map(({ value }) => (
         <TabsContent
           key={value}
           value={value}
-          className="pt-4 data-ending-style:hidden"
+          className="pt-4 data-ending-style:hidden motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in"
         >
           {value !== tab ? null : groupRows.length === 0 ? (
-            <p className="py-10 text-center text-muted-foreground">
-              No exceptions in this group.
-            </p>
+            <div className="flex flex-col items-center gap-3 py-12 text-center">
+              <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <Inbox className="size-6" aria-hidden />
+              </span>
+              <p className="text-muted-foreground">
+                No exceptions in this group.
+              </p>
+            </div>
           ) : shown.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-10 text-center">
+            <div className="flex flex-col items-center gap-3 py-12 text-center">
+              <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <SearchX className="size-6" aria-hidden />
+              </span>
               <p className="text-muted-foreground">
                 No exceptions match &ldquo;{search}&rdquo;.
               </p>

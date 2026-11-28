@@ -1,7 +1,7 @@
 "use client"
 
 import { format, startOfDay } from "date-fns"
-import { CalendarIcon } from "lucide-react"
+import { CalendarIcon, ChevronDown } from "lucide-react"
 import { useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -33,16 +33,27 @@ export function StatementDatePicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
+          // Same corners and side padding as the drop zones above it, so the
+          // three steps read as one form.
           <Button
             variant="outline"
             size="lg"
-            className="w-full justify-start"
+            className="h-12 w-full justify-start gap-3 rounded-2xl px-4"
           />
         }
       >
-        <CalendarIcon aria-hidden />
+        <CalendarIcon
+          className="text-primary dark:text-emerald-300"
+          aria-hidden
+        />
         <span className="sr-only">Statement end date: </span>
-        {value ? format(value, "d MMMM yyyy") : "Pick a date"}
+        {value ? (
+          format(value, "d MMMM yyyy")
+        ) : (
+          // Lighter until a date is chosen, like an input placeholder.
+          <span className="font-normal text-foreground/70">Pick a date</span>
+        )}
+        <ChevronDown className="ml-auto text-muted-foreground" aria-hidden />
       </PopoverTrigger>
       {/* By default the popover focuses the "previous month" button. Focus a day
           instead: the calendar gives exactly one day button tabindex="0". */}

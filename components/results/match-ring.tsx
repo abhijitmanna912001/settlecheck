@@ -19,10 +19,12 @@ export function MatchRing({ summary }: { summary: ReconcileSummary }) {
   const label = ratio === null ? "–" : percent.format(ratio)
 
   return (
-    <div className="flex items-center gap-4">
+    // A quiet panel, styled like the summary cards, so the ring has the same
+    // visual weight as the headline it sits beside.
+    <div className="flex shrink-0 items-center gap-4 rounded-2xl bg-card p-4 pr-6 shadow-xs ring-1 ring-foreground/10">
       {/* The circle is drawing only. The percentage inside and the text next
           to it are real text, so screen readers read them directly. */}
-      <div className="relative size-24 shrink-0">
+      <div className="relative size-20 shrink-0 sm:size-24">
         <svg viewBox="0 0 36 36" className="size-full -rotate-90" aria-hidden>
           <circle
             cx="18"
@@ -41,14 +43,17 @@ export function MatchRing({ summary }: { summary: ReconcileSummary }) {
             strokeLinecap="round"
             pathLength={100}
             strokeDasharray={`${(ratio ?? 0) * 100} 100`}
-            className="stroke-primary"
+            // Fills once from empty to the real value (see globals.css). The
+            // number in the middle never changes, so no wrong percentage is
+            // ever shown. No movement with reduced motion.
+            className="stroke-primary motion-safe:animate-ring-draw"
           />
         </svg>
-        <span className="absolute inset-0 flex items-center justify-center text-lg font-semibold tabular-nums">
+        <span className="absolute inset-0 flex items-center justify-center text-base font-semibold tabular-nums sm:text-lg">
           {label}
         </span>
       </div>
-      <div className="flex flex-col">
+      <div className="flex flex-col gap-0.5">
         <span className="font-medium">matched cleanly</span>
         <span className="text-sm text-muted-foreground">
           {count.format(summary.cleanMatchCount)} of{" "}

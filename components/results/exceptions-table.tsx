@@ -98,14 +98,20 @@ export function ExceptionsTable({
   }
 
   // Small uppercase labels on a solid background with square corners, so
-  // rows don't show through while it sticks under the 64px site header. Phones keep the sideways
-  // scroll, where sticky can't work, so it only sticks from 640px up.
+  // rows don't show through while it sticks under the 64px site header.
+  // Below 1024px the table keeps its sideways scroll as a safety net, and
+  // sticky can't work inside a scroll area, so it only sticks from 1024px up.
   const head =
-    "h-10 bg-muted px-2 text-xs font-medium tracking-wide text-foreground/75 uppercase sm:sticky sm:px-3 sm:top-16 sm:z-10"
+    "h-11 bg-muted px-2 text-xs font-medium tracking-wide text-foreground/75 uppercase sm:px-3 lg:sticky lg:top-16 lg:z-10 xl:px-4"
+
+  // Which columns show at which width, so the table always fits its card:
+  //   below 768px   Type (reference under the badge), Amount
+  //   from 768px    + Explanation
+  //   from 1024px   + Reference as its own column, and the amount bars
 
   return (
     <>
-      <Table containerClassName="sm:overflow-visible">
+      <Table containerClassName="lg:overflow-visible">
         <TableCaption className="sr-only">
           Exceptions, money not received first, then extra received, then needs
           a check, then late. Use the View button on a row to see
@@ -114,11 +120,11 @@ export function ExceptionsTable({
         <TableHeader className="[&_tr]:border-b-0">
           <TableRow className="hover:bg-transparent">
             <TableHead className={head}>Type</TableHead>
-            <TableHead className={cn(head, "hidden sm:table-cell")}>
+            <TableHead className={cn(head, "hidden lg:table-cell")}>
               Reference
             </TableHead>
             <TableHead className={cn(head, "text-right")}>Amount</TableHead>
-            <TableHead className={cn(head, "hidden sm:table-cell")}>
+            <TableHead className={cn(head, "hidden md:table-cell")}>
               Explanation
             </TableHead>
             <TableHead className={head}>
@@ -134,8 +140,9 @@ export function ExceptionsTable({
               // use the View button, because a <tr> can't take focus.
               <TableRow
                 key={exception.id}
-                // A light tint: muted text must keep 4.5:1 on it.
-                className="group/row cursor-pointer hover:bg-primary/[0.03] has-focus-visible:bg-primary/[0.03] [&>td]:px-2 [&>td]:py-4 sm:[&>td]:px-3 [&>td:last-child]:px-1 sm:[&>td:last-child]:pr-2"
+                // A light tint: muted text must keep 4.5:1 on it. Wider cell
+                // padding from 1280px, where there is room to spare.
+                className="group/row cursor-pointer hover:bg-primary/[0.05] has-focus-visible:bg-primary/[0.05] [&>td]:px-2 [&>td]:py-4 sm:[&>td]:px-3 xl:[&>td]:px-4 [&>td:last-child]:px-1 sm:[&>td:last-child]:pr-2"
                 onClick={() => openRow(exception.id)}
               >
                 {/* The 3px edge in the category colour is a shadow on the
@@ -145,39 +152,45 @@ export function ExceptionsTable({
                 >
                   <div className="flex flex-col items-start gap-1.5 pl-1">
                     <ExceptionBadge type={exception.type} />
-                    {/* Phones: the reference sits under the badge. */}
+                    {/* Phones and tablets: the reference sits under the
+                        badge. */}
                     <ReferenceChip
                       reference={reference}
-                      className="sm:hidden"
+                      className="lg:hidden"
                     />
                   </div>
                 </TableCell>
-                <TableCell className="hidden sm:table-cell">
+                <TableCell className="hidden lg:table-cell">
                   <div className="flex items-center gap-1">
                     <ReferenceChip reference={reference} />
-                    {/* Shown on row hover and on keyboard focus. */}
+                    {/* With a mouse: shown on row hover and on keyboard
+                        focus. On touch screens, which have no hover, it is
+                        always shown. */}
                     <CopyButton
                       value={reference}
                       onResult={setAnnouncement}
-                      className="opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
+                      className="pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-visible:opacity-100"
                     />
                   </div>
                 </TableCell>
                 <TableCell className="text-right">
                   <AmountCell exception={exception} maxAmount={maxAmount} />
                 </TableCell>
-                <TableCell className="hidden w-full min-w-64 whitespace-normal text-muted-foreground sm:table-cell">
-                  <div className="line-clamp-2">
+                {/* w-full: this column takes every pixel the others don't
+                    need, so it is the one that grows on a wide screen. Two
+                    lines at most here; the drawer shows the full text. */}
+                <TableCell className="hidden w-full min-w-56 whitespace-normal text-muted-foreground md:table-cell">
+                  <div className="line-clamp-2 max-w-4xl leading-relaxed">
                     {explanation ?? description}
                   </div>
                 </TableCell>
                 <TableCell className="w-10 text-right">
-                  {/* Always visible on phones, which have no hover. */}
+                  {/* Always visible on touch screens, which have no hover. */}
                   <Button
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`View details for ${reference}`}
-                    className="sm:opacity-0 sm:group-hover/row:opacity-100 sm:focus-visible:opacity-100"
+                    className="pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-visible:opacity-100"
                     onClick={(event) => {
                       event.stopPropagation()
                       openRow(exception.id)
@@ -255,7 +268,7 @@ function AmountCell({
     <div className="flex items-center justify-end gap-3">
       <span
         aria-hidden
-        className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-muted md:block"
+        className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-muted lg:block xl:w-24"
       >
         <span
           className={cn(
@@ -287,7 +300,9 @@ function ReferenceChip({
   return (
     <span
       className={cn(
-        "max-w-28 truncate rounded-md border bg-muted/60 px-1.5 py-0.5 font-mono text-xs text-foreground/80 sm:max-w-44",
+        // Long bank references are cut with "…" here. The limit grows with
+        // the screen, and the drawer always shows the whole reference.
+        "max-w-32 truncate rounded-md border bg-muted/60 px-2 py-1 font-mono text-xs text-foreground/85 sm:max-w-44 xl:max-w-60",
         className
       )}
     >
