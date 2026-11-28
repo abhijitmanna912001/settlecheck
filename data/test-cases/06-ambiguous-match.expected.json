@@ -1,0 +1,60 @@
+{
+  "name": "Ambiguous match",
+  "purpose": "Settlements without a UTR that cannot be pinned to one bank credit: one with two possible credits, and two settlements competing for a single credit. A fourth settlement without a UTR has exactly one possible credit and matches cleanly.",
+  "settlementFile": "06-ambiguous-match.settlements.csv",
+  "bankFile": "06-ambiguous-match.bank.csv",
+  "statementEndDate": "2026-11-20",
+  "settlementRows": 9,
+  "bankRows": 10,
+  "bankCredits": 9,
+  "bankDebits": 1,
+  "summary": {
+    "totalSettlements": 9,
+    "matchedCount": 6,
+    "cleanMatchCount": 6,
+    "pendingCount": 0,
+    "exceptionCount": 3,
+    "totalAtRisk": 0,
+    "totalOverReceived": 0,
+    "totalUnverified": 19999
+  },
+  "countByType": {
+    "missing_credit": 0,
+    "short_credit": 0,
+    "duplicate_credit": 0,
+    "excess_credit": 0,
+    "ambiguous_match": 3,
+    "orphan_credit": 0,
+    "late_settlement": 0
+  },
+  "exceptions": [
+    {
+      "type": "ambiguous_match",
+      "settlementRef": "setl_VTFENG7eUPFRT3",
+      "bankRef": null,
+      "amountAtRisk": 7500,
+      "candidateBankRefs": [
+        "S40703056"
+      ]
+    },
+    {
+      "type": "ambiguous_match",
+      "settlementRef": "setl_sXGMmCNtPPUUzy",
+      "bankRef": null,
+      "amountAtRisk": 7500,
+      "candidateBankRefs": [
+        "S40703056"
+      ]
+    },
+    {
+      "type": "ambiguous_match",
+      "settlementRef": "setl_Bg5bS8Gnvkg6ZY",
+      "bankRef": null,
+      "amountAtRisk": 4999,
+      "candidateBankRefs": [
+        "S40701913",
+        "S40702635"
+      ]
+    }
+  ]
+}

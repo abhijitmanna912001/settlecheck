@@ -1,0 +1,62 @@
+{
+  "name": "Duplicate credit",
+  "purpose": "The same UTR is credited more than once: once doubled, once tripled, and once doubled where the first credit was also ₹1,000 short. The last one shows a short credit and a duplicate on one settlement.",
+  "settlementFile": "05-duplicate-credit.settlements.csv",
+  "bankFile": "05-duplicate-credit.bank.csv",
+  "statementEndDate": "2026-11-20",
+  "settlementRows": 9,
+  "bankRows": 14,
+  "bankCredits": 13,
+  "bankDebits": 1,
+  "summary": {
+    "totalSettlements": 9,
+    "matchedCount": 9,
+    "cleanMatchCount": 6,
+    "pendingCount": 0,
+    "exceptionCount": 5,
+    "totalAtRisk": 1000,
+    "totalOverReceived": 79300,
+    "totalUnverified": 0
+  },
+  "countByType": {
+    "missing_credit": 0,
+    "short_credit": 1,
+    "duplicate_credit": 4,
+    "excess_credit": 0,
+    "ambiguous_match": 0,
+    "orphan_credit": 0,
+    "late_settlement": 0
+  },
+  "exceptions": [
+    {
+      "type": "short_credit",
+      "settlementRef": "setl_yYtdEf88LzSN9d",
+      "bankRef": "S40604581",
+      "amountAtRisk": 1000
+    },
+    {
+      "type": "duplicate_credit",
+      "settlementRef": "setl_MJZgX2vTAeg17n",
+      "bankRef": "S40601525",
+      "amountAtRisk": 54300
+    },
+    {
+      "type": "duplicate_credit",
+      "settlementRef": "setl_yYtdEf88LzSN9d",
+      "bankRef": "S40604971",
+      "amountAtRisk": 9000
+    },
+    {
+      "type": "duplicate_credit",
+      "settlementRef": "setl_ufbNGAabcBc5nU",
+      "bankRef": "S40603570",
+      "amountAtRisk": 8000
+    },
+    {
+      "type": "duplicate_credit",
+      "settlementRef": "setl_ufbNGAabcBc5nU",
+      "bankRef": "S40604363",
+      "amountAtRisk": 8000
+    }
+  ]
+}

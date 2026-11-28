@@ -1,0 +1,56 @@
+{
+  "name": "Hinglish demonstration",
+  "purpose": "A small, round-number dataset for explaining the product to a merchant in Hinglish: one payout that never came, one that came ₹500 short, one that came twice and one that came late.",
+  "settlementFile": "10-hinglish-demo.settlements.csv",
+  "bankFile": "10-hinglish-demo.bank.csv",
+  "statementEndDate": "2026-11-20",
+  "settlementRows": 9,
+  "bankRows": 9,
+  "bankCredits": 8,
+  "bankDebits": 1,
+  "summary": {
+    "totalSettlements": 9,
+    "matchedCount": 7,
+    "cleanMatchCount": 4,
+    "pendingCount": 1,
+    "exceptionCount": 4,
+    "totalAtRisk": 12500,
+    "totalOverReceived": 8000,
+    "totalUnverified": 0
+  },
+  "countByType": {
+    "missing_credit": 1,
+    "short_credit": 1,
+    "duplicate_credit": 1,
+    "excess_credit": 0,
+    "ambiguous_match": 0,
+    "orphan_credit": 0,
+    "late_settlement": 1
+  },
+  "exceptions": [
+    {
+      "type": "missing_credit",
+      "settlementRef": "setl_Vz9zLmayKVrv4z",
+      "bankRef": null,
+      "amountAtRisk": 12000
+    },
+    {
+      "type": "short_credit",
+      "settlementRef": "setl_CkwEQ44keX6nbb",
+      "bankRef": "S41102904",
+      "amountAtRisk": 500
+    },
+    {
+      "type": "duplicate_credit",
+      "settlementRef": "setl_jYcYdHwjvBsxhA",
+      "bankRef": "S41103648",
+      "amountAtRisk": 8000
+    },
+    {
+      "type": "late_settlement",
+      "settlementRef": "setl_119821Hc0NAr8J",
+      "bankRef": "S41102142",
+      "amountAtRisk": 0
+    }
+  ]
+}

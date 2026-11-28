@@ -11,11 +11,19 @@
 //   4. Orphans      Bank credits that nothing above explained.
 
 import {
+  AMOUNT_TOLERANCE_PAISE,
+  MAX_EXCEPTIONS,
+  SETTLEMENT_WINDOW_DAYS,
+} from "./config"
+import {
+  daysBetween,
   InputValidationError,
   parseBankCsv,
   parseDate,
   parseSettlementCsv,
 } from "./csv"
+import { explainException } from "./explanations"
+import { checkPeriods } from "./period-guard"
 import type {
   BankCredit,
   Exception,
@@ -26,19 +34,25 @@ import type {
   SettlementRecord,
 } from "./types"
 
-/** A credit is on time if it lands within this many calendar days. */
-export const SETTLEMENT_WINDOW_DAYS = 2
+// Re-exported so existing imports keep working.
+export { AMOUNT_TOLERANCE_PAISE, MAX_EXCEPTIONS, SETTLEMENT_WINDOW_DAYS }
 
-/** Amounts within ₹1 of each other are treated as equal. Stored in paise. */
-export const AMOUNT_TOLERANCE_PAISE = 100
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000
-
-/** Whole calendar days from one ISO date to another. Negative if `to` is earlier. */
-function daysBetween(from: string, to: string): number {
-  const fromMs = Date.parse(`${from}T00:00:00Z`)
-  const toMs = Date.parse(`${to}T00:00:00Z`)
-  return Math.round((toMs - fromMs) / MS_PER_DAY)
+/**
+ * The order of exceptions in the result. Lower comes first:
+ *   0  not received    missing_credit, short_credit
+ *   1  received extra  duplicate_credit, excess_credit
+ *   2  unverified      ambiguous_match, orphan_credit
+ *   3  late            late_settlement
+ * These are the same groups as the three totals in ReconcileSummary.
+ */
+export const CATEGORY_RANK: Record<ExceptionType, number> = {
+  missing_credit: 0,
+  short_credit: 0,
+  duplicate_credit: 1,
+  excess_credit: 1,
+  ambiguous_match: 2,
+  orphan_credit: 2,
+  late_settlement: 3,
 }
 
 function makeException(
@@ -311,10 +325,13 @@ export function reconcileRecords(
     }
   }
 
-  // Rank by amount, largest first. Ties are broken by id so the order never
-  // changes.
+  // Rank for the dashboard: money category first, then the largest amount,
+  // then id. Ids are unique, so the order is always the same.
   exceptions.sort(
-    (a, b) => b.amountAtRisk - a.amountAtRisk || (a.id < b.id ? -1 : 1)
+    (a, b) =>
+      CATEGORY_RANK[a.type] - CATEGORY_RANK[b.type] ||
+      b.amountAtRisk - a.amountAtRisk ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   )
 
   // Three separate totals, because they are different kinds of money and
@@ -346,14 +363,27 @@ export function reconcileRecords(
   }
 }
 
+/** Options for reconcile(). Only tests need to change these. */
+export interface ReconcileOptions {
+  /** Defaults to MAX_EXCEPTIONS. */
+  maxExceptions?: number
+}
+
 /**
- * Entry point. Parses and validates both CSV files, then reconciles them.
- * Throws InputValidationError listing every problem if the input is invalid.
+ * Entry point. In order:
+ *   1. Parse and validate both CSV files and the statement end date.
+ *   2. Check the two files cover the same period (see period-guard.ts).
+ *   3. Run the matching engine.
+ *   4. Refuse the run if it has more exceptions than can be reviewed.
+ *   5. Write an explanation on each exception, in `input.language`.
  *
- * `input.language` is not used yet: explanations are added in a later phase,
- * so every exception comes back with `explanation: null`.
+ * Throws InputValidationError listing every problem if a check fails. The
+ * result is never shortened: it is returned whole or not at all.
  */
-export function reconcile(input: ReconcileInput): ReconcileResult {
+export function reconcile(
+  input: ReconcileInput,
+  options: ReconcileOptions = {}
+): ReconcileResult {
   const settlements = parseSettlementCsv(input.settlementCsv)
   const bank = parseBankCsv(input.bankCsv)
   const issues: InputIssue[] = [...settlements.issues, ...bank.issues]
@@ -372,5 +402,41 @@ export function reconcile(input: ReconcileInput): ReconcileResult {
     throw new InputValidationError(issues)
   }
 
-  return reconcileRecords(settlements.records, bank.records, statementEndDate)
+  const periodIssues = checkPeriods(
+    settlements.records,
+    bank.records,
+    bank.period,
+    statementEndDate
+  )
+  if (periodIssues.length > 0) throw new InputValidationError(periodIssues)
+
+  const result = reconcileRecords(
+    settlements.records,
+    bank.records,
+    statementEndDate
+  )
+
+  // Too many exceptions to review usually means the wrong files were paired.
+  // Say so clearly instead of returning part of the list: a financial result
+  // with rows quietly missing would be worse than no result.
+  const maxExceptions = options.maxExceptions ?? MAX_EXCEPTIONS
+  if (result.exceptions.length > maxExceptions) {
+    const count = new Intl.NumberFormat("en-IN")
+    throw new InputValidationError([
+      {
+        source: "settlementCsv",
+        row: null,
+        column: null,
+        message: `This check found ${count.format(result.exceptions.length)} exceptions, more than the ${count.format(maxExceptions)} that can be reviewed in one run. Nothing was hidden or dropped. Please check that both files cover the same period, or split the report into shorter periods.`,
+      },
+    ])
+  }
+
+  // Explanations only describe what the engine decided. They read the
+  // finished exceptions and never change a type, an amount or a reference.
+  for (const exception of result.exceptions) {
+    exception.explanation = explainException(exception, input.language)
+  }
+
+  return result
 }

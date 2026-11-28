@@ -1,10 +1,10 @@
 // Tests for the CSV parser and the reconciliation engine.
 // Uses Node's built-in test runner, so there is nothing to install.
 //
-// Run from the project root in PowerShell. The first command compiles to a
-// temp folder outside the repo, the second runs the compiled tests:
-//   npx tsc lib/reconciliation.test.ts --outDir $env:TEMP\settlecheck-tests --module commonjs --target es2022 --moduleResolution node10 --esModuleInterop --skipLibCheck --types node
-//   node --test $env:TEMP\settlecheck-tests\reconciliation.test.js
+// Run from the project root in PowerShell. The first command compiles both
+// test files to a temp folder outside the repo, the second runs them:
+//   npx tsc lib/reconciliation.test.ts lib/demo-readiness.test.ts --outDir $env:TEMP\settlecheck-tests --module commonjs --target es2022 --moduleResolution node10 --esModuleInterop --skipLibCheck --types node
+//   node --test $env:TEMP\settlecheck-tests\reconciliation.test.js $env:TEMP\settlecheck-tests\demo-readiness.test.js
 
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
@@ -132,10 +132,15 @@ describe("sample dataset", () => {
     )
   })
 
-  test("ids are unique and explanations are null", () => {
+  test("ids are unique and every exception has an explanation", () => {
     const ids = new Set(result.exceptions.map((e) => e.id))
     assert.equal(ids.size, result.exceptions.length)
-    assert.ok(result.exceptions.every((e) => e.explanation === null))
+    // reconcile() fills in the explanation. See demo-readiness.test.ts for
+    // the tests of the explanation text itself.
+    for (const exception of result.exceptions) {
+      assert.equal(typeof exception.explanation, "string")
+      assert.notEqual(exception.explanation, "")
+    }
   })
 
   test("is deterministic: same input, same output", () => {
@@ -408,9 +413,10 @@ describe("duplicates and priority", () => {
       ["SETL1,2026-11-10,10000,UTR123"],
       ["TXN001,2026-11-11,,UTR123,CR,9000", "TXN002,2026-11-11,,UTR123,CR,9000"]
     )
+    // Not received (the shortfall) ranks before received extra (the copy).
     assert.deepEqual(shape(result), [
-      "duplicate_credit:SETL1:TXN002:9000",
       "short_credit:SETL1:TXN001:1000",
+      "duplicate_credit:SETL1:TXN002:9000",
     ])
     // Two exceptions point at one settlement, which is still counted once.
     assert.deepEqual(result.summary, {
@@ -424,7 +430,7 @@ describe("duplicates and priority", () => {
       totalUnverified: 0,
     })
     const ids = result.exceptions.map((e) => e.id)
-    assert.deepEqual(ids, ["duplicate_credit:TXN002", "short_credit:SETL1"])
+    assert.deepEqual(ids, ["short_credit:SETL1", "duplicate_credit:TXN002"])
   })
 
   test("an excess first credit plus a duplicate reports both", () => {
@@ -524,16 +530,17 @@ describe("duplicates and priority", () => {
     assert.equal(result.summary.totalUnverified, 7000)
   })
 
-  test("exceptions are ranked by amount, largest first", () => {
+  test("exceptions are ranked by category, then amount, largest first", () => {
     const result = run(
       ["S1,2026-11-10,100.00,UTR1", "S2,2026-11-10,5000.00,UTR2"],
       ["B1,2026-11-11,,UTR9,CR,700.00"]
     )
+    // Both missing credits (not received) come before the orphan
+    // (unverified), even though the orphan is larger than one of them.
     assert.deepEqual(
       result.exceptions.map((e) => e.amountAtRisk),
-      [5000, 700, 100]
+      [5000, 100, 700]
     )
-    // The orphan ranks second but is not money at risk.
     assert.equal(result.summary.totalAtRisk, 5100)
     assert.equal(result.summary.totalUnverified, 700)
   })
@@ -592,30 +599,31 @@ describe("duplicate linked to a fallback-matched settlement", () => {
 
   test("not linked when two settlements compete for the first credit", () => {
     const result = run([settlement, "SETL3,2026-11-10,7000,"], [first, second])
+    // Received extra (the duplicate) ranks before unverified (ambiguous).
     assert.deepEqual(shape(result), [
+      "duplicate_credit:null:TXN002:7000",
       "ambiguous_match:SETL2:null:7000",
       "ambiguous_match:SETL3:null:7000",
-      "duplicate_credit:null:TXN002:7000",
     ])
-    assert.deepEqual(result.exceptions[0].candidateBankRefs, ["TXN001"])
     assert.deepEqual(result.exceptions[1].candidateBankRefs, ["TXN001"])
+    assert.deepEqual(result.exceptions[2].candidateBankRefs, ["TXN001"])
     assert.equal(result.summary.matchedCount, 0)
   })
 
   test("not linked when the first credit matches no settlement", () => {
     const result = run(["SETL2,2026-11-10,5000,"], [first, second])
     assert.deepEqual(shape(result), [
+      "missing_credit:SETL2:null:5000",
       "duplicate_credit:null:TXN002:7000",
       "orphan_credit:null:TXN001:7000",
-      "missing_credit:SETL2:null:5000",
     ])
   })
 
   test("a settlement with its own UTR never takes another UTR's duplicates", () => {
     const result = run(["SETL2,2026-11-10,7000,UTR123"], [first, second])
     assert.deepEqual(shape(result), [
-      "duplicate_credit:null:TXN002:7000",
       "missing_credit:SETL2:null:7000",
+      "duplicate_credit:null:TXN002:7000",
       "orphan_credit:null:TXN001:7000",
     ])
   })
@@ -650,13 +658,14 @@ describe("financial totals", () => {
   )
 
   test("the scenario produces one of each exception type", () => {
+    // Dashboard order: not received, received extra, unverified, late.
     assert.deepEqual(shape(result), [
       "missing_credit:S1:null:5000",
+      "short_credit:S2:B2:100",
       "duplicate_credit:S4:B4X:2000",
+      "excess_credit:S3:B3:250",
       "orphan_credit:null:B9:750",
       "ambiguous_match:S6:null:400",
-      "excess_credit:S3:B3:250",
-      "short_credit:S2:B2:100",
       "late_settlement:S5:B5:0",
     ])
   })

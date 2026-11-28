@@ -1,0 +1,31 @@
+{
+  "name": "Clean reconciliation",
+  "purpose": "Every settlement has its bank credit. Shows the empty state, and that the edges of the rules still count as clean: a credit exactly 2 days later, a credit exactly ₹1 over, a credit 50 paise under, and one settlement matched without a UTR.",
+  "settlementFile": "01-clean.settlements.csv",
+  "bankFile": "01-clean.bank.csv",
+  "statementEndDate": "2026-11-20",
+  "settlementRows": 12,
+  "bankRows": 14,
+  "bankCredits": 12,
+  "bankDebits": 2,
+  "summary": {
+    "totalSettlements": 12,
+    "matchedCount": 12,
+    "cleanMatchCount": 12,
+    "pendingCount": 0,
+    "exceptionCount": 0,
+    "totalAtRisk": 0,
+    "totalOverReceived": 0,
+    "totalUnverified": 0
+  },
+  "countByType": {
+    "missing_credit": 0,
+    "short_credit": 0,
+    "duplicate_credit": 0,
+    "excess_credit": 0,
+    "ambiguous_match": 0,
+    "orphan_credit": 0,
+    "late_settlement": 0
+  },
+  "exceptions": []
+}

@@ -1,0 +1,44 @@
+{
+  "name": "Orphan credit",
+  "purpose": "Two bank credits that belong to no settlement: a NEFT from another business with its own UTR, and a UPI payment straight from a customer. Debits in the same statement are ignored.",
+  "settlementFile": "07-orphan-credit.settlements.csv",
+  "bankFile": "07-orphan-credit.bank.csv",
+  "statementEndDate": "2026-11-20",
+  "settlementRows": 6,
+  "bankRows": 10,
+  "bankCredits": 8,
+  "bankDebits": 2,
+  "summary": {
+    "totalSettlements": 6,
+    "matchedCount": 6,
+    "cleanMatchCount": 6,
+    "pendingCount": 0,
+    "exceptionCount": 2,
+    "totalAtRisk": 0,
+    "totalOverReceived": 0,
+    "totalUnverified": 21050
+  },
+  "countByType": {
+    "missing_credit": 0,
+    "short_credit": 0,
+    "duplicate_credit": 0,
+    "excess_credit": 0,
+    "ambiguous_match": 0,
+    "orphan_credit": 2,
+    "late_settlement": 0
+  },
+  "exceptions": [
+    {
+      "type": "orphan_credit",
+      "settlementRef": null,
+      "bankRef": "S40802035",
+      "amountAtRisk": 18700
+    },
+    {
+      "type": "orphan_credit",
+      "settlementRef": null,
+      "bankRef": "S40803781",
+      "amountAtRisk": 2350
+    }
+  ]
+}
