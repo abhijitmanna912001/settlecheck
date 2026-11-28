@@ -50,7 +50,7 @@ export function ResultsView({
             {/* col-start-1: otherwise, on phones, the grid puts it in the
                 empty second column. */}
             <CardDescription className="col-start-1">
-              Largest amount first. Choose a row for full details.
+              Sorted by what matters most: money not received first, then extra received, then needs a check, then late. Choose a row for full details.
             </CardDescription>
             {/* Phones: its own line under the description. From 640px: top
                 right, beside the title. */}

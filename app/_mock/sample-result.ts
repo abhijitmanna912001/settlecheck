@@ -11,17 +11,10 @@ import type {
 } from "@/lib/types"
 
 // Shaped like the engine's output: ids are `${type}:${ref}` (the bank ref for
-// duplicate and orphan credits), and the list is already ranked largest first.
+// duplicate and orphan credits), and the list is already ranked the way the
+// engine ranks it: money category first (not received, received extra, needs
+// a check, late), then the largest amount.
 const exceptions: Exception[] = [
-  {
-    id: "orphan_credit:NEFT-HDFC-N3261126007784512-ACME-TRADERS-PVT-LTD-REFUND",
-    type: "orphan_credit",
-    amountAtRisk: 22000,
-    settlementRef: null,
-    bankRef: "NEFT-HDFC-N3261126007784512-ACME-TRADERS-PVT-LTD-REFUND",
-    bankDate: "2026-11-14",
-    explanation: null,
-  },
   {
     id: "missing_credit:setl_NX81kQ2",
     type: "missing_credit",
@@ -29,37 +22,6 @@ const exceptions: Exception[] = [
     settlementRef: "setl_NX81kQ2",
     bankRef: null,
     settlementDate: "2026-11-03",
-    explanation: null,
-  },
-  {
-    id: "duplicate_credit:UTR2026110855502",
-    type: "duplicate_credit",
-    amountAtRisk: 7999,
-    settlementRef: "setl_NY15rW9",
-    bankRef: "UTR2026110855502",
-    settlementDate: "2026-11-08",
-    bankDate: "2026-11-09",
-    explanation: null,
-  },
-  {
-    // Its explanation fails on purpose, to show the fallback.
-    id: "ambiguous_match:setl_NY38cD6",
-    type: "ambiguous_match",
-    amountAtRisk: 5000,
-    settlementRef: "setl_NY38cD6",
-    bankRef: null,
-    candidateBankRefs: ["UTR2026111200417", "UTR2026111300952"],
-    settlementDate: "2026-11-12",
-    explanation: null,
-  },
-  {
-    id: "excess_credit:setl_NY02pL4",
-    type: "excess_credit",
-    amountAtRisk: 3200,
-    settlementRef: "setl_NY02pL4",
-    bankRef: "UTR2026110698765",
-    settlementDate: "2026-11-06",
-    bankDate: "2026-11-07",
     explanation: null,
   },
   {
@@ -79,6 +41,46 @@ const exceptions: Exception[] = [
     settlementRef: "setl_NY51eF3",
     bankRef: null,
     settlementDate: "2026-11-18",
+    explanation: null,
+  },
+  {
+    id: "duplicate_credit:UTR2026110855502",
+    type: "duplicate_credit",
+    amountAtRisk: 7999,
+    settlementRef: "setl_NY15rW9",
+    bankRef: "UTR2026110855502",
+    settlementDate: "2026-11-08",
+    bankDate: "2026-11-09",
+    explanation: null,
+  },
+  {
+    id: "excess_credit:setl_NY02pL4",
+    type: "excess_credit",
+    amountAtRisk: 3200,
+    settlementRef: "setl_NY02pL4",
+    bankRef: "UTR2026110698765",
+    settlementDate: "2026-11-06",
+    bankDate: "2026-11-07",
+    explanation: null,
+  },
+  {
+    id: "orphan_credit:NEFT-HDFC-N3261126007784512-ACME-TRADERS-PVT-LTD-REFUND",
+    type: "orphan_credit",
+    amountAtRisk: 22000,
+    settlementRef: null,
+    bankRef: "NEFT-HDFC-N3261126007784512-ACME-TRADERS-PVT-LTD-REFUND",
+    bankDate: "2026-11-14",
+    explanation: null,
+  },
+  {
+    // Its explanation fails on purpose, to show the fallback.
+    id: "ambiguous_match:setl_NY38cD6",
+    type: "ambiguous_match",
+    amountAtRisk: 5000,
+    settlementRef: "setl_NY38cD6",
+    bankRef: null,
+    candidateBankRefs: ["UTR2026111200417", "UTR2026111300952"],
+    settlementDate: "2026-11-12",
     explanation: null,
   },
   {

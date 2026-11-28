@@ -107,7 +107,8 @@ export function ExceptionsTable({
     <>
       <Table containerClassName="sm:overflow-visible">
         <TableCaption className="sr-only">
-          Exceptions, largest amount first. Use the View button on a row to see
+          Exceptions, money not received first, then extra received, then needs
+          a check, then late. Use the View button on a row to see
           full details.
         </TableCaption>
         <TableHeader className="[&_tr]:border-b-0">

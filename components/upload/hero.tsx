@@ -127,7 +127,7 @@ const howItWorks = [
   {
     icon: ListChecks,
     title: "You fix",
-    text: "See what's missing, short, extra or late, largest amount first.",
+    text: "See what's missing first, then what came in extra, needs a check or was late.",
   },
 ]
 

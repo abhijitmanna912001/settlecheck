@@ -42,7 +42,7 @@ const filters: { value: Filter; label: string; file: string }[] = [
 
 // Every type maps to exactly one category (see money.ts), so each exception
 // is in exactly one group and the four groups add up to "All".
-// filter() keeps the original order, so each group stays largest first.
+// filter() keeps the engine's order, so each group stays largest first.
 function rowsFor(rows: ExceptionRow[], filter: Filter) {
   if (filter === "all") return rows
   return rows.filter((row) => moneyCategory(row.exception) === filter)

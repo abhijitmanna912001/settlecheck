@@ -14,7 +14,8 @@ export default async function Page() {
   // Cached, so the summary and table are part of the prerendered page.
   const result = await getSampleResult()
 
-  // The engine already ranks exceptions largest first, so we keep its order.
+  // The engine already ranks the exceptions (by money category, then the
+  // largest amount), so we keep its order.
   const rows = result.exceptions.map((exception) => ({
     exception,
     description: <TypeDescription type={exception.type} />,
