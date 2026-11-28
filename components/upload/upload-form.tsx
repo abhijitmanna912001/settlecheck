@@ -5,12 +5,11 @@ import { CircleAlert } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import type { ReconcileOutcome } from "@/app/actions/outcome"
-import { reconcileUpload } from "@/app/actions/reconcile"
+import { reconcileSample, reconcileUpload } from "@/app/actions/reconcile"
 import { ResultsSkeleton } from "@/components/results/results-skeleton"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { CsvDropZone, type CsvFile } from "@/components/upload/csv-drop-zone"
-import { handleTrySample } from "@/components/upload/handlers"
 import { IssueList } from "@/components/upload/issue-list"
 import { RunResults } from "@/components/upload/run-results"
 import { StatementDatePicker } from "@/components/upload/statement-date-picker"
@@ -99,6 +98,13 @@ export function UploadForm() {
     start(
       () => reconcileUpload(formData),
       `${settlement.name} and ${bank.name}`
+    )
+  }
+
+  function trySample() {
+    start(
+      reconcileSample,
+      "Sample data. Every name, reference and amount is made up."
     )
   }
 
@@ -213,7 +219,7 @@ export function UploadForm() {
           <Button size="lg" disabled={missing.length > 0} onClick={reconcile}>
             Reconcile
           </Button>
-          <Button size="lg" variant="secondary" onClick={handleTrySample}>
+          <Button size="lg" variant="secondary" onClick={trySample}>
             Try with sample data
           </Button>
         </div>

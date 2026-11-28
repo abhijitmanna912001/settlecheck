@@ -4,10 +4,21 @@
 // reconcile(), and turn errors into a ReconcileOutcome.
 
 import type { ReconcileOutcome } from "@/app/actions/outcome"
+import { getSampleRun } from "@/app/actions/sample-data"
 import { parseLanguage } from "@/components/language-cookie"
 import { MAX_CSV_BYTES } from "@/components/upload/limits"
 import { InputValidationError } from "@/lib/csv"
 import { reconcile } from "@/lib/reconciliation"
+
+export async function reconcileSample(): Promise<ReconcileOutcome> {
+  try {
+    return { status: "ok", result: await getSampleRun() }
+  } catch (error) {
+    // A broken sample file is our bug, so there is nothing for the user to fix.
+    console.error("reconcileSample failed", error)
+    return { status: "error" }
+  }
+}
 
 // The CSVs arrive as blobs inside FormData, not as string arguments. Blobs are
 // sent as raw bytes, while strings are escaped (every newline and quote grows),
