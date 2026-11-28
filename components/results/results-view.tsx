@@ -12,15 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import type { Exception, ReconcileSummary } from "@/lib/types"
-
-// Highest amount first. Ties are ordered by id so the order never changes
-// between renders.
-export function sortByAmountAtRisk(exceptions: Exception[]) {
-  return exceptions.toSorted(
-    (a, b) => b.amountAtRisk - a.amountAtRisk || a.id.localeCompare(b.id)
-  )
-}
+import type { ReconcileSummary } from "@/lib/types"
 
 // Knows nothing about where explanations come from: each row already carries
 // its explanation as text or as a streaming node.

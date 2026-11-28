@@ -5,10 +5,7 @@ import type { Metadata } from "next"
 import { getSampleResult } from "@/app/_mock/sample-result"
 import { StreamedExplanation } from "@/app/results/mock/explanation"
 import { ResultsHeading } from "@/app/results/mock/results-heading"
-import {
-  ResultsView,
-  sortByAmountAtRisk,
-} from "@/components/results/results-view"
+import { ResultsView } from "@/components/results/results-view"
 
 export const metadata: Metadata = { title: "Results (mock) · SettleCheck" }
 
@@ -16,7 +13,8 @@ export default async function Page() {
   // Cached, so the summary and table are part of the prerendered page.
   const result = await getSampleResult()
 
-  const rows = sortByAmountAtRisk(result.exceptions).map((exception) => ({
+  // The engine already ranks exceptions largest first, so we keep its order.
+  const rows = result.exceptions.map((exception) => ({
     exception,
     // Use the explanation if the result already has one, otherwise stream it.
     explanation: exception.explanation ?? (
