@@ -132,102 +132,129 @@ export function UploadForm() {
       {isRunning && <ResultsSkeleton />}
       {/* Hidden, not removed, while running: files can't be changed mid-run
           and nothing is lost if the run fails. */}
+      {/* Phones: one column, as before. From 1024px: an intro column on the
+          left that stays in view, and the steps on the right. */}
       <div
         hidden={isRunning}
-        className="mx-auto flex w-full max-w-2xl flex-col gap-4"
+        className="mx-auto flex w-full max-w-2xl flex-col gap-6 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-12"
       >
-        <div className="mb-2 flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold">Check your settlements</h1>
+        <div className="flex flex-col gap-2 lg:sticky lg:top-8 lg:gap-4">
+          <h1 className="text-2xl font-semibold lg:text-3xl">
+            Check your settlements
+          </h1>
           <p className="text-muted-foreground">
             Add two CSV files and a date to find payments that don&apos;t match.
           </p>
-        </div>
-        <StepCard
-          step={1}
-          title="Settlement report"
-          description="The CSV from your payment gateway."
-          isDone={steps[0].isDone}
-          isCurrent={currentIndex === 0}
-          hasError={issuesFor("settlementCsv").length > 0}
-        >
-          <CsvDropZone
-            label="settlement report"
-            value={settlement}
-            onChange={(file) => {
-              setSettlement(file)
-              clearIssues("settlementCsv")
-            }}
-          />
-          <IssueList issues={issuesFor("settlementCsv")} />
-        </StepCard>
-
-        <StepCard
-          step={2}
-          title="Bank statement"
-          description="The CSV from your bank for the same period."
-          isDone={steps[1].isDone}
-          isCurrent={currentIndex === 1}
-          hasError={issuesFor("bankCsv").length > 0}
-        >
-          <CsvDropZone
-            label="bank statement"
-            value={bank}
-            onChange={(file) => {
-              setBank(file)
-              clearIssues("bankCsv")
-            }}
-          />
-          <IssueList issues={issuesFor("bankCsv")} />
-        </StepCard>
-
-        <StepCard
-          step={3}
-          title="Statement end date"
-          description="The last day your bank statement covers."
-          isDone={steps[2].isDone}
-          isCurrent={currentIndex === 2}
-          hasError={issuesFor("statementEndDate").length > 0}
-        >
-          <StatementDatePicker
-            value={endDate}
-            onChange={(date) => {
-              setEndDate(date)
-              clearIssues("statementEndDate")
-            }}
-          />
-          <IssueList issues={issuesFor("statementEndDate")} />
-        </StepCard>
-
-        {issues.length > 0 && (
-          <p className="text-sm text-destructive">
-            We couldn&apos;t reconcile yet. Fix the problems in the steps marked
-            above.
+          <p className="hidden text-muted-foreground lg:block">
+            We pair every payout in your gateway report with a credit in your
+            bank statement, then list the ones that are missing, short, extra or
+            late, largest first.
           </p>
-        )}
-
-        {hasFailed && (
-          <Alert variant="destructive">
-            <CircleAlert aria-hidden />
-            <AlertTitle>Something went wrong</AlertTitle>
-            <AlertDescription>
-              Your files are still here, please try again.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button size="lg" disabled={missing.length > 0} onClick={reconcile}>
-            Reconcile
-          </Button>
-          <Button size="lg" variant="secondary" onClick={trySample}>
-            Try with sample data
-          </Button>
+          {/* Desktop copy of the button. Only one of the two is ever
+              displayed, so keyboard users meet it once. */}
+          <div className="hidden flex-col items-start gap-2 lg:flex">
+            <p className="text-sm text-muted-foreground">
+              No files to hand? See it work on made-up data.
+            </p>
+            <Button size="lg" variant="secondary" onClick={trySample}>
+              Try with sample data
+            </Button>
+          </div>
         </div>
-        <p aria-live="polite" className="text-sm text-muted-foreground">
-          {missing.length > 0
-            ? `Still needed: ${missing.join(", ")}.`
-            : issues.length === 0 && "Ready to reconcile."}
-        </p>
+
+        <div className="flex flex-col gap-4">
+          <StepCard
+            step={1}
+            title="Settlement report"
+            description="The CSV from your payment gateway."
+            isDone={steps[0].isDone}
+            isCurrent={currentIndex === 0}
+            hasError={issuesFor("settlementCsv").length > 0}
+          >
+            <CsvDropZone
+              label="settlement report"
+              value={settlement}
+              onChange={(file) => {
+                setSettlement(file)
+                clearIssues("settlementCsv")
+              }}
+            />
+            <IssueList issues={issuesFor("settlementCsv")} />
+          </StepCard>
+
+          <StepCard
+            step={2}
+            title="Bank statement"
+            description="The CSV from your bank for the same period."
+            isDone={steps[1].isDone}
+            isCurrent={currentIndex === 1}
+            hasError={issuesFor("bankCsv").length > 0}
+          >
+            <CsvDropZone
+              label="bank statement"
+              value={bank}
+              onChange={(file) => {
+                setBank(file)
+                clearIssues("bankCsv")
+              }}
+            />
+            <IssueList issues={issuesFor("bankCsv")} />
+          </StepCard>
+
+          <StepCard
+            step={3}
+            title="Statement end date"
+            description="The last day your bank statement covers."
+            isDone={steps[2].isDone}
+            isCurrent={currentIndex === 2}
+            hasError={issuesFor("statementEndDate").length > 0}
+          >
+            <StatementDatePicker
+              value={endDate}
+              onChange={(date) => {
+                setEndDate(date)
+                clearIssues("statementEndDate")
+              }}
+            />
+            <IssueList issues={issuesFor("statementEndDate")} />
+          </StepCard>
+
+          {issues.length > 0 && (
+            <p className="text-sm text-destructive">
+              We couldn&apos;t reconcile yet. Fix the problems in the steps
+              marked above.
+            </p>
+          )}
+
+          {hasFailed && (
+            <Alert variant="destructive">
+              <CircleAlert aria-hidden />
+              <AlertTitle>Something went wrong</AlertTitle>
+              <AlertDescription>
+                Your files are still here, please try again.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button size="lg" disabled={missing.length > 0} onClick={reconcile}>
+              Reconcile
+            </Button>
+            <Button
+              size="lg"
+              variant="secondary"
+              className="lg:hidden"
+              onClick={trySample}
+            >
+              Try with sample data
+            </Button>
+          </div>
+          <p aria-live="polite" className="text-sm text-muted-foreground">
+            {missing.length > 0
+              ? `Still needed: ${missing.join(", ")}.`
+              : issues.length === 0 && "Ready to reconcile."}
+          </p>
+        </div>
       </div>
     </>
   )
