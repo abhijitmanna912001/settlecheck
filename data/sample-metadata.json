@@ -1,0 +1,97 @@
+{
+  "name": "SettleCheck sample dataset",
+  "description": "Synthetic data for demos and tests. The merchant, the gateway (ZapPay), every reference number and every amount are made up.",
+  "settlementFile": "settlements.csv",
+  "bankFile": "bank-statement.csv",
+  "currency": "INR",
+  "statementStartDate": "2026-11-01",
+  "statementEndDate": "2026-11-25",
+  "expectedSummary": {
+    "totalSettlements": 17,
+    "matchedCount": 14,
+    "cleanMatchCount": 10,
+    "pendingCount": 1,
+    "exceptionCount": 7,
+    "totalAtRisk": 113728,
+    "totalOverReceived": 54800,
+    "totalUnverified": 23699
+  },
+  "expectedExceptions": [
+    {
+      "type": "missing_credit",
+      "settlementRef": "setl_RbV7t2WdMu08Fg",
+      "bankRef": null,
+      "amountAtRisk": 112000,
+      "note": "Settled on 18 Nov. No bank credit by 25 Nov, well past the 2-day window."
+    },
+    {
+      "type": "duplicate_credit",
+      "settlementRef": "setl_RaT4s9VcLt51De",
+      "bankRef": "S40205562",
+      "amountAtRisk": 54300,
+      "note": "The same UTR was credited on 18 Nov and again on 19 Nov."
+    },
+    {
+      "type": "orphan_credit",
+      "settlementRef": null,
+      "bankRef": "S40226635",
+      "amountAtRisk": 18700,
+      "note": "A credit from Mehta Traders whose UTR is not in the settlement file."
+    },
+    {
+      "type": "ambiguous_match",
+      "settlementRef": "setl_RcX1u6XeNv73Hj",
+      "bankRef": null,
+      "candidateBankRefs": ["S40205990", "S40213347"],
+      "amountAtRisk": 4999,
+      "note": "No UTR. Two bank credits of the same amount fall inside the window, listed in candidateBankRefs."
+    },
+    {
+      "type": "short_credit",
+      "settlementRef": "setl_QvL5m3SyHp29Wx",
+      "bankRef": "S40177394",
+      "amountAtRisk": 1728,
+      "note": "Expected 86,400.00 but 84,672.00 was credited."
+    },
+    {
+      "type": "excess_credit",
+      "settlementRef": "setl_QzR1r4UbKs37Bc",
+      "bankRef": "S40191006",
+      "amountAtRisk": 500,
+      "note": "Expected 22,150.00 but 22,650.00 was credited."
+    },
+    {
+      "type": "late_settlement",
+      "settlementRef": "setl_QwN8p7TzJq84Yz",
+      "bankRef": "S40198451",
+      "amountAtRisk": 0,
+      "note": "Settled on 13 Nov, credited on 18 Nov: 5 days against a 2-day window."
+    }
+  ],
+  "otherCases": [
+    {
+      "case": "pending",
+      "settlementRef": "setl_RhD2x5AhRy42Pq",
+      "note": "Settled on 24 Nov. The window runs to 26 Nov but the statement ends on 25 Nov, so this is not an exception."
+    },
+    {
+      "case": "fallback match",
+      "settlementRef": "setl_QtG9j5PwFm16St",
+      "note": "No UTR on either side. Exactly one bank credit (S40160145) fits by amount and date, so it is a clean match."
+    },
+    {
+      "case": "on-time boundary",
+      "settlementRef": "setl_QnW8d4JsYu77Lm",
+      "note": "Credited exactly 2 days after settlement, which is still on time."
+    },
+    {
+      "case": "amount tolerance",
+      "settlementRef": "setl_QpA3f9MtCb40Np",
+      "note": "Credited 50 paise less than expected, inside the 1 rupee tolerance."
+    },
+    {
+      "case": "debits",
+      "note": "Bank rows S40152903 and S40214102 are debits and are ignored."
+    }
+  ]
+}
