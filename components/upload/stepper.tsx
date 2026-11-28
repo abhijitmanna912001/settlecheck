@@ -10,7 +10,7 @@ const statusText: Record<StepStatus, string> = {
   todo: "",
   current: ", current step",
   done: ", done",
-  error: ", needs fixing",
+  error: ", needs attention",
 }
 
 export function Stepper({ children }: { children: React.ReactNode }) {
