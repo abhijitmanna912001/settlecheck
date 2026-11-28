@@ -226,7 +226,7 @@ export function UploadForm() {
         <p aria-live="polite" className="text-sm text-muted-foreground">
           {missing.length > 0
             ? `Still needed: ${missing.join(", ")}.`
-            : "Ready to reconcile."}
+            : issues.length === 0 && "Ready to reconcile."}
         </p>
       </div>
     </>
