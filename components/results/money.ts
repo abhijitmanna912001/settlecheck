@@ -22,7 +22,7 @@ const categoryOf: Record<ExceptionType, MoneyCategory> = {
 export const categoryLabel: Record<MoneyCategory, string> = {
   not_received: "Not received",
   received_extra: "Received extra",
-  unverified: "Unverified",
+  unverified: "Needs a check",
   late: "Paid in full, late",
 }
 

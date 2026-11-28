@@ -46,7 +46,7 @@ export function SummaryCards({ summary }: { summary: ReconcileSummary }) {
       icon: Undo2,
     },
     {
-      label: "Needs a check",
+      label: categoryLabel.unverified,
       value: summary.totalUnverified,
       note: "Couldn't be tied either way",
       icon: CircleHelp,

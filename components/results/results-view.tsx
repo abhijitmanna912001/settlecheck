@@ -1,9 +1,7 @@
 import { CircleCheck } from "lucide-react"
 
-import {
-  ExceptionsTable,
-  type ExceptionRow,
-} from "@/components/results/exceptions-table"
+import { ExceptionsPanel } from "@/components/results/exceptions-panel"
+import { type ExceptionRow } from "@/components/results/exceptions-table"
 import { SummaryCards } from "@/components/results/summary-cards"
 import {
   Card,
@@ -39,7 +37,7 @@ export function ResultsView({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ExceptionsTable rows={rows} />
+            <ExceptionsPanel rows={rows} />
           </CardContent>
         </Card>
       ) : (
