@@ -5,6 +5,12 @@ import { useState, type ReactNode } from "react"
 
 import { ExceptionBadge } from "@/components/results/exception-badge"
 import { formatRupees } from "@/components/results/format"
+import {
+  amountHeadline,
+  categoryLabel,
+  daysLate,
+  moneyCategory,
+} from "@/components/results/money"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -58,14 +64,14 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
     <>
       <Table>
         <TableCaption className="sr-only">
-          Exceptions, sorted by amount at risk, highest first. Choose a
-          reference to see full details.
+          Exceptions, largest amount first. Choose a reference to see full
+          details.
         </TableCaption>
         <TableHeader>
           <TableRow>
             <TableHead>Type</TableHead>
             <TableHead className="hidden sm:table-cell">Reference</TableHead>
-            <TableHead className="text-right">At risk</TableHead>
+            <TableHead className="text-right">Amount</TableHead>
             <TableHead className="hidden sm:table-cell">Explanation</TableHead>
           </TableRow>
         </TableHeader>
@@ -97,8 +103,8 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
                   onClick={() => openRow(exception.id)}
                 />
               </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatRupees(exception.amountAtRisk)}
+              <TableCell className="text-right">
+                <AmountCell exception={exception} />
               </TableCell>
               <TableCell className="hidden w-full min-w-64 whitespace-normal text-muted-foreground sm:table-cell">
                 <div className="line-clamp-2">{explanation}</div>
@@ -119,6 +125,29 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
         </SheetContent>
       </Sheet>
     </>
+  )
+}
+
+// The label under the amount says what kind of money it is. Late rows have
+// an amount of 0 by contract, so they show a label instead of "₹0.00".
+function AmountCell({ exception }: { exception: Exception }) {
+  const category = moneyCategory(exception)
+  if (category === "late") {
+    return (
+      <span className="text-xs text-muted-foreground">
+        {categoryLabel.late}
+      </span>
+    )
+  }
+  return (
+    <div className="flex flex-col items-end gap-0.5">
+      <span className="tabular-nums">
+        {formatRupees(exception.amountAtRisk)}
+      </span>
+      <span className="text-xs text-muted-foreground">
+        {categoryLabel[category]}
+      </span>
+    </div>
   )
 }
 
@@ -158,13 +187,21 @@ function ExceptionDetails({ exception, explanation }: ExceptionRow) {
       value: exception.bankDate && formatDate(exception.bankDate),
     },
   ]
+  const delay =
+    exception.type === "late_settlement" ? daysLate(exception) : null
+  if (delay !== null) {
+    details.push({
+      label: "Delay",
+      value: `${delay} ${delay === 1 ? "day" : "days"} after settlement`,
+    })
+  }
 
   return (
     <>
       <SheetHeader className="gap-3">
         <ExceptionBadge type={exception.type} />
         <SheetTitle className="text-xl tabular-nums">
-          {formatRupees(exception.amountAtRisk)} at risk
+          {amountHeadline(exception)}
         </SheetTitle>
         <SheetDescription>{referenceOf(exception)}</SheetDescription>
       </SheetHeader>
