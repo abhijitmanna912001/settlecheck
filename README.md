@@ -28,35 +28,37 @@ SettleCheck does that comparison in seconds and ranks the problems by how much m
 
 ### What you get
 
-![Results page showing the headline, the matched ring and three category cards](docs/screenshots/03-results.jpg)
+![Results page showing the match bar and the row of outcome tiles](docs/screenshots/03-results.jpg)
 
-The headline number is the money the gateway settled that is not in your bank. Below it, exceptions fall into three kinds of money, which are never added together because they mean different things, plus a Late category for credits that arrived after the window:
+A bar at the top shows how many settlements matched cleanly, matched with a problem, are still pending or did not match at all. Below it, a row of tiles gives the total for each outcome. Exceptions fall into three kinds of money, which are never added together because they mean different things, plus a Paid in full, late outcome for credits that arrived after the window:
 
 | Category | Meaning | Exception types |
 | --- | --- | --- |
 | **Not received** | Settled by the gateway, not in your bank | Missing credit, Short credit |
 | **Received extra** | May have to be returned | Excess credit, Duplicate credit |
 | **Needs a check** | Could not be tied either way | Orphan credit, Ambiguous match |
-| **Late** | Credit arrived after the settlement window | Late settlement |
+| **Paid in full, late** | Credit arrived after the settlement window | Late settlement |
 
-Exceptions are ranked in that order: money not received first, then extra received, then needs a check, then late. Within a category the largest amount comes first.
+Each tile is also a filter: choose one to see only those exceptions. The table groups exceptions in that order: money not received first, then extra received, then needs a check, then late. Within a group the largest amount comes first.
 
-![Ranked exceptions table with amount bars and explanations](docs/screenshots/04-exceptions.jpg)
+![Exceptions table grouped by outcome, with references and explanations](docs/screenshots/04-exceptions.jpg)
 
-Choose a row to open the full details, with the settlement and bank references and a copy button.
+Choose a row to open the full details: the gateway settlement and the bank credit side by side, the full explanation, and copy buttons for the references. For an ambiguous match the panel lists every possible bank credit.
 
 ![Details drawer for a missing credit](docs/screenshots/05-details.jpg)
 
 ### English or Hinglish
 
-Switch the explanation language at any time. The table and the details panel change instantly in the browser, without running the reconciliation again.
+Switch the explanation language at any time from the header. The table and the details panel change instantly in the browser, without running the reconciliation again.
 
 ![Exceptions table with explanations in Hinglish](docs/screenshots/06-hinglish.jpg)
 
 ### Also
 
-- Filter tabs (All, Not received, Received extra, Needs a check, Late) and search by reference or amount
-- Export the exceptions as CSV
+- Outcome tiles that double as filters (All exceptions, Not received, Received extra, Needs a check, Paid in full, late) and search by reference or amount
+- Export CSV of exactly what is on screen (the chosen tile and search), in the chosen language
+- Copy buttons next to every reference
+- A "What SettleCheck flags" guide on the home page, with an example check and what to do for each outcome
 - Light and dark mode, keyboard friendly, respects reduced motion
 - A **Try with sample data** button, so you can see a result without any files
 
