@@ -1,6 +1,5 @@
 import { CircleCheck } from "lucide-react"
 
-import type { Exception, ReconcileResult } from "@/app/_mock/types"
 import {
   ExceptionsTable,
   type ExceptionRow,
@@ -13,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import type { Exception, ReconcileSummary } from "@/lib/types"
 
 // Highest amount first. Ties are ordered by id so the order never changes
 // between renders.
@@ -28,7 +28,7 @@ export function ResultsView({
   summary,
   rows,
 }: {
-  summary: ReconcileResult["summary"]
+  summary: ReconcileSummary
   rows: ExceptionRow[]
 }) {
   return (

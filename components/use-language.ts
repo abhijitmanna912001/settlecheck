@@ -3,13 +3,8 @@
 import { useRouter } from "next/navigation"
 import { useSyncExternalStore } from "react"
 
-import {
-  LANGUAGE_COOKIE,
-  parseLanguage,
-  type Language,
-} from "@/components/language-cookie"
-
-export type { Language }
+import { LANGUAGE_COOKIE, parseLanguage } from "@/components/language-cookie"
+import type { Language } from "@/lib/types"
 
 // Stored in a cookie (not localStorage) so server components can read it
 // and stream explanations in the right language.

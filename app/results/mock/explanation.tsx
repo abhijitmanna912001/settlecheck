@@ -5,9 +5,9 @@ import {
   fallbackExplanation,
   getMockExplanation,
 } from "@/app/_mock/sample-result"
-import type { Exception, Language } from "@/app/_mock/types"
 import { LANGUAGE_COOKIE, parseLanguage } from "@/components/language-cookie"
 import { ExplanationSkeleton } from "@/components/results/explanation-skeleton"
+import type { Exception, Language } from "@/lib/types"
 
 // Three layers, each with one job:
 // 1. StreamedExplanation: outer Suspense. Reading cookies needs a request, so

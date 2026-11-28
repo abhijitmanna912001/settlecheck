@@ -3,7 +3,6 @@
 import { format, isValid, parseISO } from "date-fns"
 import { useState, type ReactNode } from "react"
 
-import type { Exception } from "@/app/_mock/types"
 import { ExceptionBadge } from "@/components/results/exception-badge"
 import { formatRupees } from "@/components/results/format"
 import { Button } from "@/components/ui/button"
@@ -23,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import type { Exception } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export type ExceptionRow = {

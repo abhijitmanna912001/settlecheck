@@ -1,6 +1,5 @@
 import { CircleCheck, IndianRupee, TriangleAlert } from "lucide-react"
 
-import type { ReconcileResult } from "@/app/_mock/types"
 import { formatRupees } from "@/components/results/format"
 import {
   Card,
@@ -9,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import type { ReconcileSummary } from "@/lib/types"
 
 const percent = new Intl.NumberFormat("en-IN", {
   style: "percent",
@@ -16,15 +16,13 @@ const percent = new Intl.NumberFormat("en-IN", {
 })
 
 // Rounds down, so 99.96% shows as 99.9% and never as a misleading 100%.
-function matchedPercent({ matchedCount, totalSettlements }: Summary) {
+function matchedPercent({ matchedCount, totalSettlements }: ReconcileSummary) {
   if (totalSettlements === 0) return "–"
   const ratio = Math.floor((matchedCount / totalSettlements) * 1000) / 1000
   return percent.format(ratio)
 }
 
-type Summary = ReconcileResult["summary"]
-
-export function SummaryCards({ summary }: { summary: Summary }) {
+export function SummaryCards({ summary }: { summary: ReconcileSummary }) {
   const cards = [
     {
       label: "Total at risk",

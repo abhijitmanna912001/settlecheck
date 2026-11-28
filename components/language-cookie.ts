@@ -2,8 +2,7 @@
 // No "use client" here: a server file importing from a client module gets a
 // client reference instead of these plain values.
 
-// TODO: import Language from "@/lib/types" once that file exists.
-export type Language = "en" | "hinglish"
+import type { Language } from "@/lib/types"
 
 export const LANGUAGE_COOKIE = "settlecheck-language"
 

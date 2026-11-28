@@ -9,8 +9,8 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import type { ExceptionType } from "@/app/_mock/types"
 import { Badge } from "@/components/ui/badge"
+import type { ExceptionType } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 // Colour + icon + label for every type, so the badge never relies on colour.

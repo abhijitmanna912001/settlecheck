@@ -7,7 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { useLanguage, type Language } from "@/components/use-language"
+import { useLanguage } from "@/components/use-language"
+import type { Language } from "@/lib/types"
 
 // Base UI uses `items` to show the label (not the raw value) in the trigger.
 const items: { value: Language; label: string }[] = [

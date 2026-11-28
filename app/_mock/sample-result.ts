@@ -2,8 +2,13 @@
 
 import { cacheLife } from "next/cache"
 
-import type { Exception, Language, ReconcileResult } from "@/app/_mock/types"
 import { formatRupees } from "@/components/results/format"
+import type {
+  Exception,
+  ExceptionType,
+  Language,
+  ReconcileResult,
+} from "@/lib/types"
 
 const exceptions: Exception[] = [
   {
@@ -85,6 +90,12 @@ const exceptions: Exception[] = [
   },
 ]
 
+function totalOf(types: ExceptionType[]) {
+  return exceptions
+    .filter((e) => types.includes(e.type))
+    .reduce((sum, e) => sum + e.amountAtRisk, 0)
+}
+
 // "use cache" + cacheLife("max"): the result never changes, so Next.js builds
 // it into the static HTML and the summary and table appear instantly.
 export async function getSampleResult(): Promise<ReconcileResult> {
@@ -96,8 +107,13 @@ export async function getSampleResult(): Promise<ReconcileResult> {
     summary: {
       totalSettlements: 214,
       matchedCount: 206,
+      cleanMatchCount: 202,
+      pendingCount: 2,
       exceptionCount: exceptions.length,
-      totalAtRisk: exceptions.reduce((sum, e) => sum + e.amountAtRisk, 0),
+      // Three separate kinds of money, grouped the same way as the engine.
+      totalAtRisk: totalOf(["missing_credit", "short_credit"]),
+      totalOverReceived: totalOf(["duplicate_credit", "excess_credit"]),
+      totalUnverified: totalOf(["ambiguous_match", "orphan_credit"]),
     },
   }
 }
@@ -111,8 +127,12 @@ export async function getEmptyResult(): Promise<ReconcileResult> {
     summary: {
       totalSettlements: 214,
       matchedCount: 214,
+      cleanMatchCount: 214,
+      pendingCount: 0,
       exceptionCount: 0,
       totalAtRisk: 0,
+      totalOverReceived: 0,
+      totalUnverified: 0,
     },
   }
 }

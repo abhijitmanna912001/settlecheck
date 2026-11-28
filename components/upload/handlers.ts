@@ -2,14 +2,7 @@
 
 import { toast } from "sonner"
 
-import type { Language } from "@/components/use-language"
-
-export type ReconcileInput = {
-  settlementCsv: string
-  bankCsv: string
-  statementEndDate: string // "yyyy-MM-dd", the date the user picked
-  language: Language
-}
+import type { ReconcileInput } from "@/lib/types"
 
 export function handleReconcile(input: ReconcileInput) {
   // TODO(backend): call reconcile(input) here.
