@@ -167,7 +167,7 @@ function ReferenceButton({
   return (
     <Button
       variant="link"
-      className={cn("h-auto max-w-40 justify-start p-0 sm:max-w-48", className)}
+      className={cn("h-auto max-w-36 justify-start p-0 sm:max-w-48", className)}
       onClick={onClick}
     >
       <span className="sr-only">View details for </span>

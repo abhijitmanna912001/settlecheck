@@ -42,7 +42,7 @@ export function ResultsView({
               <h2>Exceptions</h2>
             </CardTitle>
             <CardDescription>
-              Highest amount at risk first. Choose a reference for full details.
+              Largest amount first. Choose a reference for full details.
             </CardDescription>
           </CardHeader>
           <CardContent>
