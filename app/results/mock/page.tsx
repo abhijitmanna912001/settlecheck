@@ -6,6 +6,7 @@ import { getSampleResult } from "@/app/_mock/sample-result"
 import { StreamedExplanation } from "@/app/results/mock/explanation"
 import { ResultsHeading } from "@/app/results/mock/results-heading"
 import { ResultsView } from "@/components/results/results-view"
+import { TypeDescription } from "@/components/results/type-description"
 
 export const metadata: Metadata = { title: "Results (mock) · SettleCheck" }
 
@@ -16,6 +17,7 @@ export default async function Page() {
   // The engine already ranks exceptions largest first, so we keep its order.
   const rows = result.exceptions.map((exception) => ({
     exception,
+    description: <TypeDescription type={exception.type} />,
     // Use the explanation if the result already has one, otherwise stream a
     // mock one, to preview the explanation phase. A real page would pass
     // `exception.explanation` as is, and null shows the type description.
