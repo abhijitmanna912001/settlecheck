@@ -1,31 +1,27 @@
 "use client"
 
 import { format } from "date-fns"
-import { ArrowRight, CircleAlert } from "lucide-react"
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Check,
+  CircleAlert,
+  CircleCheck,
+} from "lucide-react"
 import { useEffect, useState } from "react"
 
 import type { ReconcileOutcome } from "@/app/actions/outcome"
 import { reconcileSample, reconcileUpload } from "@/app/actions/reconcile"
-import { fadeIn } from "@/components/results/fade-in"
+import type { ResultsSource } from "@/components/results/results-header"
 import { ResultsSkeleton } from "@/components/results/results-skeleton"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { CsvDropZone, type CsvFile } from "@/components/upload/csv-drop-zone"
-import {
-  ExamplePreview,
-  HeroIntro,
-  HowItWorks,
-  TrustPoints,
-} from "@/components/upload/hero"
+import { Hero, WhatItFlags } from "@/components/upload/hero"
 import { IssueList } from "@/components/upload/issue-list"
 import { RunResults } from "@/components/upload/run-results"
 import { StatementDatePicker } from "@/components/upload/statement-date-picker"
-import {
-  Stepper,
-  StepperItem,
-  type StepStatus,
-} from "@/components/upload/stepper"
+import { StepHeading, type StepStatus } from "@/components/upload/step-marker"
 import { useLanguage } from "@/components/use-language"
 import type { InputIssue, ReconcileResult } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -40,7 +36,7 @@ export function UploadForm() {
   const [hasFailed, setHasFailed] = useState(false)
   const [run, setRun] = useState<{
     result: ReconcileResult
-    source: string
+    source: ResultsSource
   } | null>(null)
 
   // A file dropped outside a drop zone would make the browser open it and
@@ -88,7 +84,7 @@ export function UploadForm() {
   // Shared by every way of starting a run.
   async function start(
     action: () => Promise<ReconcileOutcome>,
-    source: string
+    source: ResultsSource
   ) {
     setIsRunning(true)
     setIssues([])
@@ -119,17 +115,18 @@ export function UploadForm() {
     // format() uses local time. toISOString() would give the previous day in India.
     formData.set("statementEndDate", format(endDate, "yyyy-MM-dd"))
     formData.set("language", language)
-    start(
-      () => reconcileUpload(formData),
-      `${settlement.name} and ${bank.name}`
-    )
+    start(() => reconcileUpload(formData), {
+      kind: "files",
+      settlement: settlement.name,
+      bank: bank.name,
+    })
   }
 
   function trySample() {
-    start(
-      reconcileSample,
-      "Sample data. Every name, reference and amount is made up."
-    )
+    start(reconcileSample, {
+      kind: "note",
+      text: "Sample data. Every name, reference and amount is made up.",
+    })
   }
 
   function checkAnother() {
@@ -151,177 +148,198 @@ export function UploadForm() {
     )
   }
 
-  const sampleButton = (className: string) => (
-    <Button
-      size="lg"
-      variant="secondary"
-      className={className}
-      onClick={trySample}
-    >
-      Try with sample data
-      <ArrowRight data-icon="inline-end" aria-hidden />
-    </Button>
-  )
+  const bothFiles = settlement !== null && bank !== null
 
   return (
     <>
       {isRunning && <ResultsSkeleton />}
       {/* Hidden, not removed, while running: files can't be changed mid-run
           and nothing is lost if the run fails. */}
-      <div hidden={isRunning} className="relative isolate">
-        {/* Decoration only: a faint grid fading out from the top left, and a
-            soft emerald glow behind the headline. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 -top-8 -z-10 h-[36rem] bg-[linear-gradient(to_right,var(--color-border)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-border)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_70%)] bg-[size:40px_40px] opacity-60"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-8 -left-24 -z-10 size-72 rounded-full bg-primary/15 blur-3xl lg:size-[28rem] dark:bg-primary/20"
-        />
+      <div hidden={isRunning} className="flex flex-col">
+        <Hero onTrySample={trySample} />
 
-        {/* Phones and tablets: one column (intro, form, trust points), kept
-            to a readable 672px. From 1024px: the hero on the left and the
-            form on the right. The hero column is slightly wider so the
-            headline stays on two lines. */}
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-12 lg:pt-4 xl:gap-20">
-          <div className={cn("flex flex-col gap-8", fadeIn(0))}>
-            <HeroIntro />
-            {/* Desktop copies. Only one copy of each is ever displayed, so
-                keyboard and screen reader users meet it once, in the order
-                they see it. */}
-            <div className="hidden flex-col gap-8 lg:flex">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                {sampleButton("")}
-                <span className="text-sm text-muted-foreground">
-                  No files yet? Try a sample reconciliation.
-                </span>
-              </div>
-              <TrustPoints />
-              <ExamplePreview />
-            </div>
-          </div>
-
-          <Card
-            className={cn(
-              "gap-0 p-6 shadow-lg shadow-black/5 sm:p-8 dark:shadow-black/30",
-              fadeIn(1)
-            )}
-          >
-            <Stepper>
-              <StepperItem
-                step={1}
-                total={3}
-                title="Settlement report"
-                description="The CSV from your payment gateway."
-                status={statusOf(0)}
-                isLast={false}
-              >
-                <CsvDropZone
-                  label="settlement report"
-                  hasIssues={issuesFor("settlementCsv").length > 0}
-                  value={settlement}
-                  onChange={(file) => {
-                    setSettlement(file)
-                    clearIssues("settlementCsv")
-                  }}
-                />
-                <IssueList issues={issuesFor("settlementCsv")} />
-              </StepperItem>
-
-              <StepperItem
-                step={2}
-                total={3}
-                title="Bank statement"
-                description="The CSV from your bank for the same period."
-                status={statusOf(1)}
-                isLast={false}
-              >
-                <CsvDropZone
-                  label="bank statement"
-                  hasIssues={issuesFor("bankCsv").length > 0}
-                  value={bank}
-                  onChange={(file) => {
-                    setBank(file)
-                    clearIssues("bankCsv")
-                  }}
-                />
-                <IssueList issues={issuesFor("bankCsv")} />
-              </StepperItem>
-
-              <StepperItem
-                step={3}
-                total={3}
-                title="Statement end date"
-                description="The last day your bank statement covers."
-                status={statusOf(2)}
-                isLast
-              >
-                <StatementDatePicker
-                  value={endDate}
-                  onChange={(date) => {
-                    setEndDate(date)
-                    clearIssues("statementEndDate")
-                  }}
-                />
-                <IssueList issues={issuesFor("statementEndDate")} />
-              </StepperItem>
-            </Stepper>
-
-            <div className="mt-8 flex flex-col gap-3 border-t pt-6">
-              {issues.length > 0 && (
-                <p className="text-sm text-destructive">
-                  We couldn&apos;t reconcile yet. Fix the steps marked above.
-                </p>
-              )}
-
-              {hasFailed && (
-                <Alert variant="destructive">
-                  <CircleAlert aria-hidden />
-                  <AlertTitle>Something went wrong</AlertTitle>
-                  <AlertDescription>
-                    Your files are still here, please try again.
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {/* Disabled is grey rather than a faded green, so it can't be
-                  mistaken for a button that is ready to press. */}
-              <Button
-                size="lg"
-                className="h-12 w-full text-base shadow-sm shadow-primary/25 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none"
-                disabled={missing.length > 0}
-                onClick={reconcile}
-              >
-                Reconcile
-                <ArrowRight data-icon="inline-end" aria-hidden />
-              </Button>
-              {sampleButton("h-11 w-full lg:hidden")}
-              <p
-                aria-live="polite"
-                className="text-center text-sm text-muted-foreground"
-              >
-                {missing.length > 0
-                  ? `Still needed: ${missing.join(", ")}.`
-                  : issues.length === 0 && "Ready to reconcile."}
+        {/* The workbench: a full-width band in the muted surface colour,
+            so it reads as the place where work happens. The two files sit
+            on either side of the same seam as the diagram above. */}
+        <section
+          id="check"
+          aria-labelledby="check-heading"
+          className="scroll-mt-16 border-y bg-muted/40"
+        >
+          <div className="page-shell flex flex-col gap-8 py-14 lg:py-20">
+            <div className="flex max-w-2xl flex-col gap-2">
+              <h2 id="check-heading" className="type-title sm:type-headline">
+                Check your files
+              </h2>
+              <p className="type-body text-muted-foreground">
+                Place each file on its side, then pick the date your statement
+                ends. Nothing is checked until you press Reconcile.
               </p>
             </div>
-          </Card>
 
-          <div className="lg:hidden">
-            <TrustPoints />
+            <div className="flex flex-col gap-4">
+              <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)] md:gap-0 lg:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)]">
+                <Slot>
+                  <StepHeading
+                    step={1}
+                    title="Settlement report"
+                    description="The CSV from your payment gateway."
+                    status={statusOf(0)}
+                  />
+                  <CsvDropZone
+                    label="settlement report"
+                    hasIssues={issuesFor("settlementCsv").length > 0}
+                    value={settlement}
+                    onChange={(file) => {
+                      setSettlement(file)
+                      clearIssues("settlementCsv")
+                    }}
+                  />
+                  <IssueList issues={issuesFor("settlementCsv")} />
+                </Slot>
+
+                <Seam isReady={bothFiles} />
+
+                <Slot>
+                  <StepHeading
+                    step={2}
+                    title="Bank statement"
+                    description="The CSV from your bank for the same period."
+                    status={statusOf(1)}
+                  />
+                  <CsvDropZone
+                    label="bank statement"
+                    hasIssues={issuesFor("bankCsv").length > 0}
+                    value={bank}
+                    onChange={(file) => {
+                      setBank(file)
+                      clearIssues("bankCsv")
+                    }}
+                  />
+                  <IssueList issues={issuesFor("bankCsv")} />
+                </Slot>
+              </div>
+
+              {/* The action bar: the last input and the one button, kept
+                  together so the button sits next to what it needs. */}
+              <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm shadow-black/[0.03] sm:p-5">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8">
+                  <div className="lg:w-72 lg:shrink-0">
+                    <StepHeading
+                      step={3}
+                      title="Statement end date"
+                      description="The last day your bank statement covers."
+                      status={statusOf(2)}
+                    />
+                  </div>
+                  {/* A date needs a field of normal width, not the whole
+                      bar; Reconcile is pushed to the far right. */}
+                  <div className="flex flex-col gap-2 lg:w-80">
+                    <StatementDatePicker
+                      value={endDate}
+                      onChange={(date) => {
+                        setEndDate(date)
+                        clearIssues("statementEndDate")
+                      }}
+                    />
+                    <IssueList issues={issuesFor("statementEndDate")} />
+                  </div>
+                  {/* Disabled is grey rather than a faded green, so it can't
+                      be mistaken for a button that is ready to press. */}
+                  <Button
+                    size="lg"
+                    className="h-11 w-full text-base disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 lg:ml-auto lg:w-auto lg:px-8"
+                    disabled={missing.length > 0}
+                    onClick={reconcile}
+                  >
+                    Reconcile
+                    <ArrowRight data-icon="inline-end" aria-hidden />
+                  </Button>
+                </div>
+
+                {hasFailed && (
+                  <Alert variant="destructive">
+                    <CircleAlert aria-hidden />
+                    <AlertTitle>Something went wrong</AlertTitle>
+                    <AlertDescription>
+                      Your files are still here, please try again.
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {/* Says why the button is disabled, or that it is ready. */}
+                <p
+                  aria-live="polite"
+                  className={cn(
+                    "flex items-center gap-1.5 border-t pt-4 type-small",
+                    issues.length > 0
+                      ? "text-danger"
+                      : missing.length > 0
+                        ? "text-muted-foreground"
+                        : "text-success"
+                  )}
+                >
+                  {issues.length > 0 ? (
+                    "We couldn't reconcile yet. Fix the steps marked above."
+                  ) : missing.length > 0 ? (
+                    `Still needed: ${missing.join(", ")}.`
+                  ) : (
+                    <>
+                      <CircleCheck className="size-4" aria-hidden />
+                      Ready to reconcile.
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <div
-          className={cn(
-            "mx-auto mt-16 w-full max-w-2xl lg:mt-24 lg:max-w-none",
-            fadeIn(2)
-          )}
-        >
-          <HowItWorks />
+        <div className="page-shell py-16 lg:py-24">
+          <WhatItFlags />
         </div>
       </div>
     </>
+  )
+}
+
+// One document slot on the workbench.
+function Slot({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm shadow-black/[0.03] sm:p-5">
+      {children}
+    </div>
+  )
+}
+
+// The seam between the two slots, from 768px: a dashed line while a file is
+// missing, a solid green one with a tick once both are in place. Drawing
+// only; the status line under the action bar says the same in words.
+function Seam({ isReady }: { isReady: boolean }) {
+  return (
+    <div aria-hidden className="relative hidden md:block">
+      <span
+        className={cn(
+          "absolute inset-x-0 top-1/2 -translate-y-1/2 transition-colors",
+          isReady
+            ? "h-0.5 bg-success"
+            : "border-t-2 border-dashed border-foreground/20"
+        )}
+      />
+      <span
+        className={cn(
+          "absolute top-1/2 left-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 bg-background transition-colors",
+          isReady
+            ? "border-success text-success"
+            : "border-foreground/20 text-muted-foreground"
+        )}
+      >
+        {isReady ? (
+          <Check className="size-4" strokeWidth={3} />
+        ) : (
+          <ArrowLeftRight className="size-4" />
+        )}
+      </span>
+    </div>
   )
 }

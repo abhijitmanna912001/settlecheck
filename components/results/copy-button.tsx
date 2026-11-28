@@ -42,7 +42,7 @@ export function CopyButton({
       onClick={copy}
     >
       {copied ? (
-        <Check className="text-emerald-700 dark:text-emerald-300" aria-hidden />
+        <Check className="text-success" aria-hidden />
       ) : (
         <Copy aria-hidden />
       )}

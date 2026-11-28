@@ -5,6 +5,7 @@ import type { Metadata } from "next"
 import { getSampleResult } from "@/app/_mock/sample-result"
 import { StreamedExplanation } from "@/app/results/mock/explanation"
 import { ResultsHeading } from "@/app/results/mock/results-heading"
+import { ResultsShell } from "@/components/results/results-header"
 import { ResultsView } from "@/components/results/results-view"
 import { TypeDescription } from "@/components/results/type-description"
 
@@ -28,9 +29,8 @@ export default async function Page() {
   }))
 
   return (
-    <div className="flex flex-col gap-6">
-      <ResultsHeading />
+    <ResultsShell header={<ResultsHeading />}>
       <ResultsView summary={result.summary} rows={rows} />
-    </div>
+    </ResultsShell>
   )
 }

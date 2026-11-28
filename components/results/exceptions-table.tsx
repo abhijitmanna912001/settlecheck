@@ -1,20 +1,29 @@
 "use client"
 
 import { format, isValid, parseISO } from "date-fns"
-import { ChevronRight } from "lucide-react"
-import { useRef, useState, type ReactNode } from "react"
+import {
+  ChevronRight,
+  CircleQuestionMark,
+  CircleX,
+  Clock,
+  TrendingUp,
+  type LucideIcon,
+} from "lucide-react"
+import { Fragment, useRef, useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 
 import { ExceptionBadge } from "@/components/results/exception-badge"
-import { formatRupees } from "@/components/results/format"
+import { Amount } from "@/components/results/amount"
+import { CopyButton } from "@/components/results/copy-button"
 import {
   amountHeadline,
   categoryLabel,
   daysLate,
   moneyCategory,
+  type MoneyCategory,
 } from "@/components/results/money"
-import { categoryStyle } from "@/components/results/category-style"
-import { CopyButton } from "@/components/results/copy-button"
+import { Reference } from "@/components/results/reference"
+import { categoryTone, toneStyle } from "@/components/results/status"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -61,13 +70,9 @@ const count = new Intl.NumberFormat("en-IN")
 
 export function ExceptionsTable({
   rows,
-  maxAmount,
   alwaysShowCount = false,
 }: {
   rows: ExceptionRow[]
-  // Largest amount in the whole tab (not just the search matches), so the
-  // bars keep their size while someone types.
-  maxAmount: number
   // While searching, "Showing X of Y" counts the matches even when short.
   alwaysShowCount?: boolean
 }) {
@@ -97,125 +102,224 @@ export function ExceptionsTable({
     setOpen(true)
   }
 
-  // Small uppercase labels on a solid background with square corners, so
-  // rows don't show through while it sticks under the 64px site header.
-  // Below 1024px the table keeps its sideways scroll as a safety net, and
-  // sticky can't work inside a scroll area, so it only sticks from 1024px up.
+  // Sentence-case labels on a solid background, so rows don't show through
+  // while it sticks under the 64px site header. Below 1024px the table keeps
+  // its sideways scroll as a safety net, and sticky can't work inside a
+  // scroll area, so it only sticks from 1024px up.
   const head =
-    "h-11 bg-muted px-2 text-xs font-medium tracking-wide text-foreground/75 uppercase sm:px-3 lg:sticky lg:top-16 lg:z-10 xl:px-4"
+    "type-caption h-10 bg-muted px-2 font-medium text-muted-foreground first:pl-4 sm:px-3 sm:first:pl-5 lg:sticky lg:top-16 lg:z-10 xl:px-4"
 
-  // Which columns show at which width, so the table always fits its card:
-  //   below 768px   Type (reference under the badge), Amount
-  //   from 768px    + Explanation
-  //   from 1024px   + Reference as its own column, and the amount bars
+  // How many rows each group has in this view (all pages, not just the ones
+  // on screen), for the group headings.
+  const groupSize = new Map<MoneyCategory, number>()
+  for (const { exception } of rows) {
+    const category = moneyCategory(exception)
+    groupSize.set(category, (groupSize.get(category) ?? 0) + 1)
+  }
+
+  // The engine sorts by group, so a group starts wherever the category
+  // changes. Shared by the table and the phone list.
+  function startsGroup(index: number) {
+    return (
+      index === 0 ||
+      moneyCategory(visibleRows[index - 1].exception) !==
+        moneyCategory(visibleRows[index].exception)
+    )
+  }
+
+  // Two presentations of the same rows:
+  //   below 768px   a transaction list: one tappable row per exception,
+  //                 badge and amount on top, reference and date below
+  //   from 768px    a statement table: Exception, Explanation, Amount
+  //   from 1024px   + Reference as its own column, and the date moves
+  //                 under the badge
+  // Amounts always sit at the right edge, where a statement keeps them.
+  // Only one is displayed; the other is display:none, so screen readers
+  // and keyboards meet each row once.
 
   return (
     <>
-      <Table containerClassName="lg:overflow-visible">
-        <TableCaption className="sr-only">
-          Exceptions, money not received first, then extra received, then needs
-          a check, then late. Use the View button on a row to see
-          full details.
-        </TableCaption>
-        <TableHeader className="[&_tr]:border-b-0">
-          <TableRow className="hover:bg-transparent">
-            <TableHead className={head}>Type</TableHead>
-            <TableHead className={cn(head, "hidden lg:table-cell")}>
-              Reference
-            </TableHead>
-            <TableHead className={cn(head, "text-right")}>Amount</TableHead>
-            <TableHead className={cn(head, "hidden md:table-cell")}>
-              Explanation
-            </TableHead>
-            <TableHead className={head}>
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {visibleRows.map(({ exception, explanation, description }) => {
-            const reference = referenceOf(exception)
-            return (
-              // The whole row is clickable for mouse users. Keyboard users
-              // use the View button, because a <tr> can't take focus.
-              <TableRow
-                key={exception.id}
-                // A light tint: muted text must keep 4.5:1 on it. Wider cell
-                // padding from 1280px, where there is room to spare.
-                className="group/row cursor-pointer hover:bg-primary/[0.05] has-focus-visible:bg-primary/[0.05] [&>td]:px-2 [&>td]:py-4 sm:[&>td]:px-3 xl:[&>td]:px-4 [&>td:last-child]:px-1 sm:[&>td:last-child]:pr-2"
-                onClick={() => openRow(exception.id)}
-              >
-                {/* The 3px edge in the category colour is a shadow on the
-                    first cell. The badge says the same in text. */}
-                <TableCell
-                  className={categoryStyle[moneyCategory(exception)].rowEdge}
+      <ul className="md:hidden">
+        {visibleRows.map(({ exception }, index) => {
+          const reference = referenceOf(exception)
+          const date = dateOf(exception)
+          const category = moneyCategory(exception)
+          return (
+            <Fragment key={exception.id}>
+              {startsGroup(index) && (
+                <li className="border-b bg-muted/40 px-4 py-2">
+                  <h3>
+                    <GroupLabel
+                      category={category}
+                      size={groupSize.get(category) ?? 0}
+                    />
+                  </h3>
+                </li>
+              )}
+              <li className="border-b last:border-b-0">
+                {/* The whole row is one button, so it is obvious that it
+                    opens. Copying lives in the details panel here: a copy
+                    button inside a button isn't allowed. */}
+                <button
+                  type="button"
+                  onClick={() => openRow(exception.id)}
+                  className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3.5 text-left transition-colors outline-none hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:shadow-[inset_3px_0_0_var(--color-primary)] active:bg-muted/60"
                 >
-                  <div className="flex flex-col items-start gap-1.5 pl-1">
-                    <ExceptionBadge type={exception.type} />
-                    {/* Phones and tablets: the reference sits under the
-                        badge. */}
-                    <ReferenceChip
-                      reference={reference}
-                      className="lg:hidden"
-                    />
-                  </div>
-                </TableCell>
-                <TableCell className="hidden lg:table-cell">
-                  <div className="flex items-center gap-1">
-                    <ReferenceChip reference={reference} />
-                    {/* With a mouse: shown on row hover and on keyboard
-                        focus. On touch screens, which have no hover, it is
-                        always shown. */}
-                    <CopyButton
-                      value={reference}
-                      onResult={setAnnouncement}
-                      className="pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-visible:opacity-100"
-                    />
-                  </div>
-                </TableCell>
-                <TableCell className="text-right">
-                  <AmountCell exception={exception} maxAmount={maxAmount} />
-                </TableCell>
-                {/* w-full: this column takes every pixel the others don't
-                    need, so it is the one that grows on a wide screen. Two
-                    lines at most here; the drawer shows the full text. */}
-                <TableCell className="hidden w-full min-w-56 whitespace-normal text-muted-foreground md:table-cell">
-                  <div className="line-clamp-2 max-w-4xl leading-relaxed">
-                    {explanation ?? description}
-                  </div>
-                </TableCell>
-                <TableCell className="w-10 text-right">
-                  {/* Always visible on touch screens, which have no hover. */}
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`View details for ${reference}`}
-                    className="pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-visible:opacity-100"
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      openRow(exception.id)
-                    }}
-                  >
-                    <ChevronRight aria-hidden />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            )
-          })}
-        </TableBody>
-      </Table>
+                  <span className="flex min-w-0 flex-col gap-2">
+                    <span className="flex items-center justify-between gap-3">
+                      <ExceptionBadge type={exception.type} />
+                      <AmountCell exception={exception} />
+                    </span>
+                    <span className="flex items-center justify-between gap-3">
+                      <Reference value={reference} className="max-w-[60%]" />
+                      {date && (
+                        <span className="shrink-0 type-caption text-muted-foreground tabular-nums">
+                          {formatDate(date)}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <ChevronRight
+                    className="size-4 text-muted-foreground"
+                    aria-hidden
+                  />
+                  <span className="sr-only">View details</span>
+                </button>
+              </li>
+            </Fragment>
+          )
+        })}
+      </ul>
+
+      <div className="hidden md:block">
+        <Table
+          containerClassName="lg:overflow-visible"
+          className="lg:table-fixed"
+        >
+          <TableCaption className="sr-only">
+            Exceptions in groups: money not received first, then extra received,
+            then needs a check, then late. Use the View button on a row to see
+            full details.
+          </TableCaption>
+          {/* Fixed widths from 1024px for everything but the explanation,
+              so badges, references and amounts line up in every group and
+              the explanation takes only what is left. */}
+          <TableHeader className="[&_tr]:border-b-0">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className={cn(head, "lg:w-52")}>Exception</TableHead>
+              <TableHead className={cn(head, "hidden lg:table-cell lg:w-60")}>
+                Reference
+              </TableHead>
+              <TableHead className={head}>Explanation</TableHead>
+              <TableHead className={cn(head, "text-right lg:w-36")}>
+                Amount
+              </TableHead>
+              <TableHead className={cn(head, "w-12")}>
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {visibleRows.map(
+              ({ exception, explanation, description }, index) => {
+                const reference = referenceOf(exception)
+                const date = dateOf(exception)
+                const category = moneyCategory(exception)
+                return (
+                  <Fragment key={exception.id}>
+                    {startsGroup(index) && (
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead
+                          colSpan={5}
+                          scope="rowgroup"
+                          className="h-9 bg-muted/40 pl-4 sm:pl-5"
+                        >
+                          <GroupLabel
+                            category={category}
+                            size={groupSize.get(category) ?? 0}
+                          />
+                        </TableHead>
+                      </TableRow>
+                    )}
+                    {/* The whole row is clickable for mouse users; keyboard
+                      users use the View button, because a <tr> can't take
+                      focus. On hover or focus a green bar appears at the
+                      row's left edge and the chevron darkens, so it is
+                      clear the row opens. */}
+                    <TableRow
+                      className="group/row cursor-pointer transition-colors hover:bg-muted/40 has-focus-visible:bg-muted/40 [&>td]:px-2 [&>td]:py-4 sm:[&>td]:px-3 xl:[&>td]:px-4 [&>td:first-child]:pl-4 sm:[&>td:first-child]:pl-5 [&>td:last-child]:pr-2 sm:[&>td:last-child]:pr-3"
+                      onClick={() => openRow(exception.id)}
+                    >
+                      <TableCell className="transition-shadow group-hover/row:shadow-[inset_3px_0_0_var(--color-primary)] group-has-focus-visible/row:shadow-[inset_3px_0_0_var(--color-primary)]">
+                        <div className="flex flex-col items-start gap-1.5">
+                          <ExceptionBadge type={exception.type} />
+                          {/* 768 to 1023px: no Reference column yet, so the
+                            reference sits here. From 1024px: the date. */}
+                          <Reference value={reference} className="lg:hidden" />
+                          {date && (
+                            <span className="hidden type-caption text-muted-foreground tabular-nums lg:block">
+                              {formatDate(date)}
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="hidden lg:table-cell">
+                        <div className="flex min-w-0 items-center gap-1">
+                          <Reference value={reference} className="max-w-48" />
+                          {/* Always visible, in a quiet grey that darkens on
+                            hover, so copying can be found without hunting. */}
+                          <CopyButton
+                            value={reference}
+                            onResult={setAnnouncement}
+                            className="text-muted-foreground hover:text-foreground"
+                          />
+                        </div>
+                      </TableCell>
+                      {/* A preview: at most two lines and about 60 characters
+                        wide, so it reads easily and never outweighs the
+                        figures. The details panel has the whole text. */}
+                      <TableCell className="min-w-56 whitespace-normal">
+                        <p className="line-clamp-2 max-w-[60ch] type-small text-muted-foreground">
+                          {explanation ?? description}
+                        </p>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <AmountCell exception={exception} />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`View details for ${reference}`}
+                          className="text-muted-foreground group-hover/row:text-foreground"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            openRow(exception.id)
+                          }}
+                        >
+                          <ChevronRight aria-hidden />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  </Fragment>
+                )
+              }
+            )}
+          </TableBody>
+        </Table>
+      </div>
 
       <p role="status" className="sr-only">
         {announcement}
       </p>
 
       {(alwaysShowCount || rows.length > PAGE_SIZE) && (
-        <div className="mt-4 flex flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-3 border-t px-4 py-5">
           <p
             ref={statusRef}
             tabIndex={-1}
             aria-live="polite"
-            className="text-sm text-muted-foreground"
+            className="type-small text-muted-foreground"
           >
             Showing {count.format(visibleRows.length)} of{" "}
             {count.format(rows.length)}
@@ -229,7 +333,7 @@ export function ExceptionsTable({
       )}
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+        <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
           {selected && (
             <ExceptionDetails
               exception={selected.exception}
@@ -243,71 +347,108 @@ export function ExceptionsTable({
   )
 }
 
-// Late rows have an amount of 0 by contract, so they show a label instead of
-// "₹0". Other rows get a thin bar sized against the largest amount in the
-// tab. The bar is decoration: the amount and label carry the meaning.
-function AmountCell({
-  exception,
-  maxAmount,
+// The settlement date, or the bank date for exceptions that only exist on
+// the bank side.
+function dateOf(exception: Exception) {
+  return exception.settlementDate ?? exception.bankDate
+}
+
+// A group's heading, like the section heads of a statement: the outcome's
+// icon in its colour, the name in ink, and how many rows it has. Quiet
+// enough not to compete with the rows, distinct enough to split them.
+function GroupLabel({
+  category,
+  size,
 }: {
-  exception: Exception
-  maxAmount: number
+  category: MoneyCategory
+  size: number
 }) {
-  const category = moneyCategory(exception)
-  if (category === "late") {
-    return (
-      <span className="text-xs text-muted-foreground">
-        {categoryLabel.late}
-      </span>
-    )
-  }
-  // At least 3%, so a tiny amount still shows a sliver.
-  const width =
-    maxAmount > 0 ? Math.max(3, (exception.amountAtRisk / maxAmount) * 100) : 0
+  const Icon = groupIcon[category]
   return (
-    <div className="flex items-center justify-end gap-3">
-      <span
+    <span className="flex items-center gap-2 type-caption font-semibold text-foreground">
+      <Icon
+        className={cn(
+          "size-3.5 shrink-0",
+          toneStyle[categoryTone[category]].text
+        )}
         aria-hidden
-        className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-muted lg:block xl:w-24"
-      >
-        <span
-          className={cn(
-            "block h-full rounded-full",
-            categoryStyle[category].edge
-          )}
-          style={{ width: `${width}%` }}
-        />
+      />
+      {categoryLabel[category]}
+      <span className="rounded-sm bg-background px-1.5 py-px font-medium text-muted-foreground tabular-nums">
+        {count.format(size)}
       </span>
-      <div className="flex flex-col items-end gap-0.5">
-        <span className="font-semibold tabular-nums">
-          {formatRupees(exception.amountAtRisk)}
-        </span>
-        <span className="text-xs text-muted-foreground">
-          {categoryLabel[category]}
-        </span>
-      </div>
-    </div>
+    </span>
   )
 }
 
-function ReferenceChip({
-  reference,
-  className,
-}: {
-  reference: string
-  className?: string
-}) {
+const groupIcon: Record<MoneyCategory, LucideIcon> = {
+  not_received: CircleX,
+  received_extra: TrendingUp,
+  unverified: CircleQuestionMark,
+  late: Clock,
+}
+
+// Late rows have an amount of 0 by contract, so they show a label instead of
+// "₹0". Amounts are in ink, not in the category colour: the badge and the
+// group heading already say the category, and black figures read best.
+function AmountCell({ exception }: { exception: Exception }) {
+  if (moneyCategory(exception) === "late") {
+    return (
+      <span className="type-small whitespace-nowrap text-muted-foreground">
+        Paid in full
+      </span>
+    )
+  }
   return (
-    <span
+    <Amount
+      value={exception.amountAtRisk}
+      className="text-[0.9375rem] font-semibold whitespace-nowrap"
+    />
+  )
+}
+
+// One side of the comparison in the drawer: what the gateway's report says,
+// or what the bank statement shows. An absent side is drawn as an empty,
+// dashed document, the same as "No credit found" on the landing page.
+function Side({
+  title,
+  reference,
+  date,
+  absentText,
+  onCopied,
+}: {
+  title: string
+  reference: string | null
+  date: string | undefined
+  absentText: string
+  onCopied: (message: string) => void
+}) {
+  const isAbsent = reference === null && !date
+  return (
+    <div
       className={cn(
-        // Long bank references are cut with "…" here. The limit grows with
-        // the screen, and the drawer always shows the whole reference.
-        "max-w-32 truncate rounded-md border bg-muted/60 px-2 py-1 font-mono text-xs text-foreground/85 sm:max-w-44 xl:max-w-60",
-        className
+        "flex min-w-0 flex-col gap-2 rounded-lg border p-3",
+        isAbsent && "border-dashed border-danger/40 bg-danger-soft/60"
       )}
     >
-      {reference}
-    </span>
+      <span className="type-caption font-medium text-muted-foreground">
+        {title}
+      </span>
+      {isAbsent ? (
+        <span className="type-small font-medium text-danger">{absentText}</span>
+      ) : (
+        <>
+          {/* break-all: bank references can be very long with no spaces. */}
+          <span className="flex items-start gap-1 font-mono text-xs leading-6 break-all">
+            {reference ?? "No reference"}
+            {reference && <CopyButton value={reference} onResult={onCopied} />}
+          </span>
+          <span className="type-small tabular-nums">
+            {date ? formatDate(date) : "No date"}
+          </span>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -319,77 +460,88 @@ function ExceptionDetails({
   // The drawer is modal, so screen readers can't hear the table's status
   // line while it is open. It announces copies itself.
   const [announcement, onCopied] = useState("")
-  const details: { label: string; value?: string | null; copy?: boolean }[] = [
-    {
-      label: "Settlement reference",
-      value: exception.settlementRef,
-      copy: true,
-    },
-    {
-      label: "Settlement date",
-      value: exception.settlementDate && formatDate(exception.settlementDate),
-    },
-    {
-      label: "Bank date",
-      value: exception.bankDate && formatDate(exception.bankDate),
-    },
-  ]
-  // Ambiguous matches have no single bank reference (bankRef stays null), so
-  // the candidates get their own list below instead of "Not found".
+  // Ambiguous matches have no single bank reference (bankRef stays null);
+  // the candidates get their own list below.
   const candidates = exception.candidateBankRefs ?? []
-  if (candidates.length === 0) {
-    details.splice(2, 0, {
-      label: "Bank reference",
-      value: exception.bankRef,
-      copy: true,
-    })
-  }
   const delay =
     exception.type === "late_settlement" ? daysLate(exception) : null
-  if (delay !== null) {
-    details.push({
-      label: "Delay",
-      value: `${delay} ${delay === 1 ? "day" : "days"} after settlement`,
-    })
-  }
+  const category = moneyCategory(exception)
+  const tone = categoryTone[category]
+  const settlementAbsent = !exception.settlementRef && !exception.settlementDate
+  const bankAbsent = !exception.bankRef && !exception.bankDate
 
   return (
     <>
-      <SheetHeader className="gap-3">
+      <SheetHeader className="gap-3 border-b">
         <ExceptionBadge type={exception.type} />
-        <SheetTitle className="text-xl tabular-nums">
+        {/* Built-in size classes, not type-title: SheetTitle sets text-base
+            itself, and cn() can only replace a size it recognises. */}
+        <SheetTitle className="text-2xl/tight font-semibold tracking-tight tabular-nums">
           {amountHeadline(exception)}
         </SheetTitle>
-        <SheetDescription>{referenceOf(exception)}</SheetDescription>
+        <SheetDescription className="text-sm/relaxed">
+          {description}
+        </SheetDescription>
       </SheetHeader>
 
-      <div className="flex flex-col gap-6 overflow-y-auto px-6 pb-6">
-        <section className="flex flex-col gap-2">
-          <h3 className="font-medium">What this means</h3>
-          <div className="leading-relaxed">{description}</div>
+      <div className="flex flex-col gap-6 overflow-y-auto p-6">
+        {/* The two documents side by side with the seam between them, the
+            same picture as the landing page. The seam is broken when one
+            side has nothing to join. */}
+        <section
+          aria-labelledby="compare-heading"
+          className="flex flex-col gap-3"
+        >
+          <h3 id="compare-heading" className="type-small font-medium">
+            Settlement and bank, side by side
+          </h3>
+          <div className="grid grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] items-center">
+            <Side
+              title="Gateway settlement"
+              reference={exception.settlementRef}
+              date={exception.settlementDate}
+              absentText="Not in the settlement report"
+              onCopied={onCopied}
+            />
+            <span
+              aria-hidden
+              className={cn(
+                "mx-0.5",
+                settlementAbsent || bankAbsent
+                  ? "border-t-2 border-dashed border-foreground/25"
+                  : cn(
+                      "h-0.5 rounded-full",
+                      tone === "neutral"
+                        ? "bg-foreground/30"
+                        : `bg-current ${toneStyle[tone].text}`
+                    )
+              )}
+            />
+            <Side
+              title="Bank credit"
+              reference={exception.bankRef}
+              date={exception.bankDate}
+              absentText={
+                candidates.length > 0
+                  ? `${candidates.length} possible credits, listed below`
+                  : "Not in the bank statement"
+              }
+              onCopied={onCopied}
+            />
+          </div>
+          {delay !== null && (
+            <p className="type-small text-muted-foreground">
+              Credited {delay} {delay === 1 ? "day" : "days"} after settlement.
+            </p>
+          )}
         </section>
 
         {explanation !== null && (
-          <section className="flex flex-col gap-2">
-            <h3 className="font-medium">Explanation</h3>
-            <div className="leading-relaxed">{explanation}</div>
+          <section className="flex flex-col gap-1.5">
+            <h3 className="type-small font-medium">Explanation</h3>
+            <div className="type-body text-foreground/85">{explanation}</div>
           </section>
         )}
-
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-          {details.map(({ label, value, copy }) => (
-            <div key={label} className="contents">
-              <dt className="text-muted-foreground">{label}</dt>
-              {/* break-all: bank references can be very long with no spaces */}
-              <dd className="flex items-start gap-1 font-mono text-xs break-all">
-                {value ?? "Not found"}
-                {copy && value && (
-                  <CopyButton value={value} onResult={onCopied} />
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
 
         <p role="status" className="sr-only">
           {announcement}
@@ -397,19 +549,19 @@ function ExceptionDetails({
 
         {candidates.length > 0 && (
           <section className="flex flex-col gap-2">
-            <h3 className="font-medium">
+            <h3 className="type-small font-medium">
               Possible bank credits ({candidates.length})
             </h3>
-            <p className="text-muted-foreground">
+            <p className="type-small text-muted-foreground">
               Any one of these could be this settlement. Check them in your bank
               app.
             </p>
             {/* Earliest first, in the order the engine gives them. */}
-            <ol className="flex flex-col gap-1">
+            <ol className="flex flex-col divide-y rounded-lg border">
               {candidates.map((ref) => (
                 <li
                   key={ref}
-                  className="flex items-start gap-1 font-mono text-xs break-all"
+                  className="flex items-start gap-1 px-3 py-2 font-mono text-xs leading-6 break-all"
                 >
                   {ref}
                   <CopyButton value={ref} onResult={onCopied} />

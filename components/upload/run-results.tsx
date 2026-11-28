@@ -1,7 +1,13 @@
 "use client"
 
+import { RotateCcw } from "lucide-react"
 import { useEffect, useRef } from "react"
 
+import {
+  ResultsHeader,
+  ResultsShell,
+  type ResultsSource,
+} from "@/components/results/results-header"
 import { ResultsView } from "@/components/results/results-view"
 import { describeType } from "@/components/results/type-descriptions"
 import { Button } from "@/components/ui/button"
@@ -16,7 +22,7 @@ export function RunResults({
   onCheckAnother,
 }: {
   result: ReconcileResult
-  source: string
+  source: ResultsSource
   onCheckAnother: () => void
 }) {
   const [language] = useLanguage()
@@ -41,23 +47,22 @@ export function RunResults({
   }))
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-sm font-medium tracking-wide text-muted-foreground uppercase outline-none"
-          >
-            Reconciliation results
-          </h1>
-          <p className="text-sm break-all text-muted-foreground">{source}</p>
-        </div>
-        <Button size="lg" onClick={onCheckAnother}>
-          Check another file
-        </Button>
-      </div>
-      <ResultsView summary={result.summary} rows={rows} animate />
-    </div>
+    <ResultsShell
+      header={
+        <ResultsHeader
+          source={source}
+          headingRef={headingRef}
+          // Outline, not filled: leaving is not the main thing to do here.
+          actions={
+            <Button variant="outline" size="lg" onClick={onCheckAnother}>
+              <RotateCcw data-icon="inline-start" aria-hidden />
+              Check another file
+            </Button>
+          }
+        />
+      }
+    >
+      <ResultsView summary={result.summary} rows={rows} />
+    </ResultsShell>
   )
 }

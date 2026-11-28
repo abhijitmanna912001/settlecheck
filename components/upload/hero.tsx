@@ -1,169 +1,275 @@
+"use client"
+
 import {
-  Banknote,
-  Calculator,
-  FileUp,
-  GitCompareArrows,
-  Languages,
-  ListChecks,
-  ShieldCheck,
-  Store,
+  ArrowDown,
+  ArrowRight,
+  Check,
+  CircleQuestionMark,
+  CircleX,
+  Clock,
+  TrendingUp,
+  type LucideIcon,
 } from "lucide-react"
 
 import { ExceptionBadge } from "@/components/results/exception-badge"
-import { formatRupees } from "@/components/results/format"
-import { Badge } from "@/components/ui/badge"
+import { categoryLabel, type MoneyCategory } from "@/components/results/money"
+import { categoryTone, toneStyle } from "@/components/results/status"
+import { describeType } from "@/components/results/type-descriptions"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { MatchDiagram } from "@/components/upload/match-diagram"
+import { useLanguage } from "@/components/use-language"
+import type { ExceptionType } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-export function HeroIntro() {
-  return (
-    <div className="flex flex-col gap-5">
-      <Badge
-        variant="outline"
-        className="h-auto gap-1.5 bg-background/70 px-3 py-1 text-primary backdrop-blur dark:text-emerald-300"
-      >
-        <Store aria-hidden />
-        For online sellers
-      </Badge>
-      {/* Grows with the column (40px at 1024, 48px at 1280, 60px at 1536),
-          so the green part always fits on one line beside the form. */}
-      <h1 className="text-3xl font-semibold tracking-tighter text-balance sm:text-4xl lg:text-[2.5rem] lg:leading-[1.1] xl:text-5xl 2xl:text-6xl">
-        Find the payments that{" "}
-        <span className="text-emerald-700 dark:text-emerald-300">
-          never reached your bank.
-        </span>
-      </h1>
-      {/* max-w-xl: a wide column would otherwise make the lines too long to
-          read comfortably. */}
-      <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-        Compare your payment gateway&apos;s settlement report with your bank
-        statement in seconds.
-      </p>
-    </div>
-  )
-}
-
 const trustPoints = [
-  {
-    icon: ShieldCheck,
-    text: "We don't store your uploaded files. Only check results are saved.",
-  },
-  { icon: Calculator, text: "Numbers are calculated, not guessed by AI" },
-  { icon: Banknote, text: "Understands UTRs, NEFT and IMPS credits" },
-  { icon: Languages, text: "Explained in English or Hinglish" },
+  "Your files aren't stored. Only the results are saved.",
+  "Numbers are calculated, never guessed by AI.",
+  "Reads UTR, NEFT and IMPS references.",
 ]
 
-export function TrustPoints() {
+// The opening, read top to bottom: the promise, how to act on it, then the
+// product keeping it. The headline gets the full width so it can be set big
+// on two deliberate lines; the copy and the actions sit under it on the
+// left, and the facts that build trust answer them on the right. The
+// showcase below spans the whole page, so the two documents have room for
+// real columns.
+export function Hero({ onTrySample }: { onTrySample: () => void }) {
   return (
-    // Two columns from 640px. One column on phones.
-    <ul className="grid gap-3 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-4">
-      {trustPoints.map(({ icon: Icon, text }) => (
-        <li key={text} className="flex items-center gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-emerald-300">
-            <Icon className="size-4" aria-hidden />
-          </span>
-          <span className="text-sm">{text}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-// Made-up numbers to show what a result looks like. Labelled "Example
-// result" so nobody mistakes it for their own data, and hidden from screen
-// readers because it is decoration, not content. It uses the same card, badge
-// and money styles as the real results, so it reads as a preview of them.
-export function ExamplePreview({ className }: { className?: string }) {
-  return (
-    <div
-      aria-hidden
-      className={cn(
-        "pointer-events-none overflow-hidden rounded-2xl border bg-card shadow-lg shadow-black/5 dark:shadow-black/30",
-        className
-      )}
+    <section
+      aria-labelledby="hero-heading"
+      className="page-shell flex flex-col gap-12 pt-12 pb-16 sm:pt-16 lg:gap-16 lg:pt-20 lg:pb-24"
     >
-      <div className="flex items-center justify-between gap-3 border-b bg-muted/50 px-5 py-2.5 text-xs">
-        <span className="font-medium tracking-wide text-foreground/75 uppercase">
-          Example result
-        </span>
-        <span className="text-foreground/70">Sample data</span>
-      </div>
-      {/* Stacked while the column is narrow. From 1280px the total sits
-          beside the breakdown. */}
-      <div className="grid gap-5 p-5 xl:grid-cols-[auto_minmax(0,1fr)] xl:items-center xl:gap-8">
-        <div className="flex flex-col gap-1">
-          <p className="text-3xl font-semibold tracking-tight tabular-nums xl:text-4xl">
-            {formatRupees(113728)}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            hasn&apos;t reached your bank
-          </p>
-        </div>
-        <div className="flex flex-col divide-y rounded-xl border text-sm">
-          {[
-            { type: "missing_credit" as const, amount: 112000 },
-            { type: "short_credit" as const, amount: 1728 },
-          ].map(({ type, amount }) => (
-            <div
-              key={type}
-              className="flex items-center justify-between gap-3 px-3 py-2.5"
-            >
-              <ExceptionBadge type={type} />
-              <span className="font-semibold tabular-nums">
-                {formatRupees(amount)}
-              </span>
+      <div className="flex flex-col gap-8 lg:gap-10">
+        {/* Two lines from 1024px, broken where the sentence turns: what you
+            are looking for, then the problem. Below that the browser
+            balances the lines itself. No highlighted words: the showcase
+            carries the colour. */}
+        <h1 id="hero-heading" className="max-w-5xl type-hero">
+          <span className="lg:block lg:whitespace-nowrap">
+            Find the payments that{" "}
+          </span>
+          <span className="lg:block lg:whitespace-nowrap">
+            never reached your bank.
+          </span>
+        </h1>
+
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
+          <div className="flex flex-col gap-7 lg:col-span-6">
+            <p className="max-w-xl type-body text-pretty text-muted-foreground sm:text-lg">
+              Put your payment gateway&apos;s settlement report next to your
+              bank statement. SettleCheck pairs every payout with a bank credit
+              and shows you what&apos;s missing, short, extra or late.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              {/* A link, because it moves you down the page rather than
+                  doing something. Styled as the filled button because it
+                  leads to the one real action: checking your own files. */}
+              <a href="#check" className={buttonVariants({ size: "lg" })}>
+                Check your files
+                <ArrowDown data-icon="inline-end" aria-hidden />
+              </a>
+              <Button size="lg" variant="outline" onClick={onTrySample}>
+                Try with sample data
+              </Button>
             </div>
-          ))}
+          </div>
+
+          {/* Facts, not features: plain lines with a small tick, set under
+              a rule so they read as a footnote to the promise. */}
+          <ul className="flex flex-col gap-2 border-t pt-5 lg:col-span-5 lg:col-start-8">
+            {trustPoints.map((text) => (
+              <li key={text} className="flex items-start gap-2 type-small">
+                <Check
+                  className="mt-0.5 size-4 shrink-0 text-success"
+                  strokeWidth={2.5}
+                  aria-hidden
+                />
+                <span className="text-muted-foreground">{text}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-    </div>
+
+      <MatchDiagram />
+    </section>
   )
 }
 
-const howItWorks = [
+// The four outcomes, most urgent first: the same order the results page
+// uses. Each says what happened, what to do about it, and which exception
+// types belong to it, with the exact badges from the results.
+const outcomes: {
+  category: MoneyCategory
+  icon: LucideIcon
+  summary: string
+  urgency: string
+  action: string
+  types: ExceptionType[]
+}[] = [
   {
-    icon: FileUp,
-    title: "Upload",
-    text: "Add your gateway's settlement report and your bank statement.",
+    category: "not_received",
+    icon: CircleX,
+    summary: "Money your gateway settled that your bank never got in full.",
+    urgency: "Act first",
+    action: "Raise it with your payment gateway.",
+    types: ["missing_credit", "short_credit"],
   },
   {
-    icon: GitCompareArrows,
-    title: "We match",
-    text: "Every payout is paired with a bank credit by UTR, amount and date.",
+    category: "received_extra",
+    icon: TrendingUp,
+    summary: "Credits beyond what you were owed.",
+    urgency: "Don't spend it yet",
+    action: "Keep it aside. It may be taken back.",
+    types: ["duplicate_credit", "excess_credit"],
   },
   {
-    icon: ListChecks,
-    title: "You fix",
-    text: "See what's missing first, then what came in extra, needs a check or was late.",
+    category: "unverified",
+    icon: CircleQuestionMark,
+    summary: "Credits that can't be tied to one settlement either way.",
+    urgency: "Verify",
+    action: "Look them up in your bank app.",
+    types: ["ambiguous_match", "orphan_credit"],
+  },
+  {
+    category: "late",
+    icon: Clock,
+    summary: "Paid in full, after the usual settlement window.",
+    urgency: "No money at risk",
+    action: "Note it, and watch for repeat delays.",
+    types: ["late_settlement"],
   },
 ]
 
-export function HowItWorks() {
+export function WhatItFlags() {
+  // The type descriptions follow the language switch in the header, like
+  // the explanations on the results page.
+  const [language] = useLanguage()
+
   return (
-    <section aria-labelledby="how-it-works" className="flex flex-col gap-6">
-      <h2
-        id="how-it-works"
-        className="text-xl font-semibold tracking-tight sm:text-2xl"
-      >
-        How it works
-      </h2>
-      <ol className="grid gap-4 sm:grid-cols-3">
-        {howItWorks.map(({ icon: Icon, title, text }, index) => (
-          <li
-            key={title}
-            className="flex flex-col gap-3 rounded-2xl border bg-card/60 p-5 sm:p-6"
-          >
-            <div className="flex items-center gap-3">
-              <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-emerald-300">
-                <Icon className="size-4" aria-hidden />
-              </span>
-              <span className="text-xs font-medium text-foreground/70">
-                Step {index + 1}
-              </span>
-            </div>
-            <h3 className="text-base font-medium">{title}</h3>
-            <p className="text-sm text-muted-foreground">{text}</p>
-          </li>
-        ))}
+    <section
+      aria-labelledby="flags-heading"
+      className="grid gap-10 lg:grid-cols-12 lg:gap-12"
+    >
+      {/* The introduction stays in view beside the ladder on wide screens,
+          so the left third of the page is used, not left empty. */}
+      <div className="flex flex-col gap-4 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
+        <h2 id="flags-heading" className="type-title sm:type-headline">
+          What SettleCheck flags
+        </h2>
+        <p className="type-body text-pretty text-muted-foreground">
+          Four outcomes, ranked by what they mean for your money. Your results
+          always list them in this order, most urgent first.
+        </p>
+        <p className="type-small text-muted-foreground">
+          The descriptions follow the language you choose at the top of the
+          page.
+        </p>
+      </div>
+
+      {/* A priority ladder. Each outcome hangs off a numbered rail, and its
+          content reads top to bottom: what it is, what it means, what to do,
+          then the exception types it covers. Only the most urgent outcome
+          sits on a tinted panel; the others use the same padding without
+          one, so everything lines up and the first stands out by contrast,
+          not by size. */}
+      <ol className="flex flex-col lg:col-span-8">
+        {outcomes.map(
+          (
+            { category, icon: Icon, summary, urgency, action, types },
+            index
+          ) => {
+            const tone = categoryTone[category]
+            const style = toneStyle[tone]
+            const isFirst = index === 0
+            const isLast = index === outcomes.length - 1
+            return (
+              <li
+                key={category}
+                className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 sm:grid-cols-[2.75rem_minmax(0,1fr)] sm:gap-x-5"
+              >
+                {/* The rail: the rank in the outcome's colour, filled for
+                    the most urgent, joined to the next by a thin line. */}
+                <div
+                  aria-hidden
+                  className="flex flex-col items-center pt-5 sm:pt-6"
+                >
+                  <span
+                    className={cn(
+                      "flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-current font-mono type-small font-semibold tabular-nums sm:size-11 sm:type-heading",
+                      style.text,
+                      isFirst &&
+                        "border-danger bg-danger text-danger-foreground"
+                    )}
+                  >
+                    {index + 1}
+                  </span>
+                  {!isLast && <span className="my-2 w-px flex-1 bg-border" />}
+                </div>
+
+                <article
+                  className={cn(
+                    "mb-4 flex min-w-0 flex-col gap-4 rounded-xl border p-5 sm:p-6",
+                    isFirst
+                      ? "border-danger/25 bg-danger-soft/40"
+                      : "border-transparent"
+                  )}
+                >
+                  <header className="flex flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                      <h3 className="flex items-center gap-2 type-title">
+                        <span className="sr-only">Priority {index + 1}: </span>
+                        <Icon
+                          className={cn("size-5 shrink-0", style.text)}
+                          aria-hidden
+                        />
+                        {categoryLabel[category]}
+                      </h3>
+                      <span
+                        className={cn(
+                          "rounded-md border px-2 py-0.5 type-caption font-semibold",
+                          style.badge
+                        )}
+                      >
+                        {urgency}
+                      </span>
+                    </div>
+                    <p className="type-body text-muted-foreground">{summary}</p>
+                  </header>
+
+                  {/* The action, set larger than the description: it is
+                      the line a merchant acts on. */}
+                  <p className="flex items-start gap-2 type-heading font-medium">
+                    <ArrowRight
+                      className={cn("mt-1 size-4 shrink-0", style.text)}
+                      aria-hidden
+                    />
+                    <span>
+                      <span className="sr-only">What to do: </span>
+                      {action}
+                    </span>
+                  </p>
+
+                  {/* The exception types, with the exact badges from the
+                      results, side by side from 640px. */}
+                  <ul className="grid gap-x-6 gap-y-4 border-t pt-4 sm:grid-cols-2">
+                    {types.map((type) => (
+                      <li
+                        key={type}
+                        className="flex flex-col items-start gap-2"
+                      >
+                        <ExceptionBadge type={type} />
+                        <p className="type-small text-foreground/80">
+                          {describeType(type, language)}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              </li>
+            )
+          }
+        )}
       </ol>
     </section>
   )

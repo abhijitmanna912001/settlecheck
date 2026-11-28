@@ -10,15 +10,6 @@ import {
 import { useRef, useState } from "react"
 import { flushSync } from "react-dom"
 
-import {
-  Attachment,
-  AttachmentAction,
-  AttachmentActions,
-  AttachmentContent,
-  AttachmentDescription,
-  AttachmentMedia,
-  AttachmentTitle,
-} from "@/components/ui/attachment"
 import { Button } from "@/components/ui/button"
 import { MAX_CSV_BYTES } from "@/components/upload/limits"
 import { cn } from "@/lib/utils"
@@ -42,6 +33,17 @@ function getFileError(file: File) {
     return "That file is empty. Download it again and retry."
   }
   return null
+}
+
+// A quick count for the filled tray, so the merchant can tell at a glance
+// whether this is the file they meant. Lines after the header, ignoring blank
+// ones. This is a hint only: the real reading of the CSV happens on the
+// server, and a quoted value with a line break in it could make it a little
+// high.
+function lineCount(text: string) {
+  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== "")
+  const rows = Math.max(0, lines.length - 1)
+  return `${rows.toLocaleString("en-IN")} ${rows === 1 ? "row" : "rows"}`
 }
 
 function formatSize(bytes: number) {
@@ -134,7 +136,7 @@ export function CsvDropZone({
 
   return (
     <div
-      className="flex flex-col gap-2"
+      className="flex flex-1 flex-col gap-2"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
@@ -151,76 +153,83 @@ export function CsvDropZone({
         }}
       />
 
-      {/* The empty and the chosen state are the same height (min-h-18) with
-          the same icon circle, so the card doesn't jump when a file is added.
-          Chosen: a solid green border, a tint and a tick. If the check found
-          a problem in the file, the same row is red with an alert icon. */}
+      {/* A tray the file is placed in. The empty and the filled tray have
+          the same footprint (flex-1, min-h-44), so nothing moves when a file
+          is added.
+          Empty: a dashed outline, the usual sign for "drop something here".
+          Filled: solid, green, with the file as a document. If the check
+          found a problem in the file, the same tray is red instead. */}
       {value ? (
-        <Attachment
+        <div
           className={cn(
-            "min-h-18 w-full gap-3 has-data-[slot=attachment-content]:px-4",
+            "relative flex min-h-44 flex-1 flex-col justify-between gap-4 rounded-lg border p-4 transition-colors",
             hasIssues
-              ? "border-destructive/40 bg-destructive/5"
-              : "border-primary/40 bg-primary/5",
-            isDragging && "border-primary ring-4 ring-primary/15"
+              ? "border-danger/40 bg-danger-soft"
+              : "border-success/40 bg-success-soft",
+            isDragging && "border-primary ring-3 ring-primary/20"
           )}
         >
-          <AttachmentMedia
-            className={cn(
-              "rounded-full [&_svg:not([class*='size-'])]:size-5",
-              hasIssues
-                ? "bg-destructive/10 text-destructive"
-                : "bg-primary/10 text-primary dark:text-emerald-300"
-            )}
-          >
-            <FileSpreadsheet aria-hidden />
-          </AttachmentMedia>
-          <AttachmentContent>
-            <AttachmentTitle>{value.name}</AttachmentTitle>
-            <AttachmentDescription className="flex items-center gap-1.5 text-foreground/70">
-              {hasIssues ? (
-                <CircleAlert
-                  className="size-3.5 shrink-0 text-destructive"
-                  aria-hidden
-                />
-              ) : (
-                <CircleCheck
-                  className="size-3.5 shrink-0 text-primary dark:text-emerald-300"
-                  aria-hidden
-                />
+          <div className="flex items-start justify-between gap-3">
+            <FileSpreadsheet
+              className={cn(
+                "size-8 shrink-0",
+                hasIssues ? "text-danger" : "text-success"
               )}
-              {hasIssues ? "Needs attention" : "Added"} ·{" "}
-              {formatSize(value.size)}
-            </AttachmentDescription>
-          </AttachmentContent>
-          <AttachmentActions>
-            <AttachmentAction
+              strokeWidth={1.5}
+              aria-hidden
+            />
+            <Button
               ref={removeRef}
-              size="icon-sm"
+              variant="ghost"
+              size="sm"
               aria-label={`Remove ${value.name}`}
               onClick={removeFile}
+              className="-mt-1 -mr-1 text-foreground/70 hover:text-foreground"
             >
-              <X aria-hidden />
-            </AttachmentAction>
-          </AttachmentActions>
-        </Attachment>
+              <X data-icon="inline-start" aria-hidden />
+              Remove
+            </Button>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="truncate font-medium">{value.name}</p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 type-small text-foreground/70">
+              <span
+                className={cn(
+                  "flex items-center gap-1 font-medium",
+                  hasIssues ? "text-danger" : "text-success"
+                )}
+              >
+                {hasIssues ? (
+                  <CircleAlert className="size-3.5 shrink-0" aria-hidden />
+                ) : (
+                  <CircleCheck className="size-3.5 shrink-0" aria-hidden />
+                )}
+                {hasIssues ? "Needs attention" : "Ready"}
+              </span>
+              <span className="tabular-nums">{lineCount(value.text)}</span>
+              <span className="tabular-nums">{formatSize(value.size)}</span>
+            </p>
+          </div>
+        </div>
       ) : (
         <Button
           ref={browseRef}
           variant="outline"
           className={cn(
-            "group/drop h-auto min-h-18 w-full justify-start gap-3 rounded-2xl border-2 border-dashed bg-transparent px-4 py-3 text-left whitespace-normal duration-200 hover:border-primary/50 hover:bg-primary/5",
-            // While a file is held over it: solid border, stronger tint, a ring.
+            "group/drop h-auto min-h-44 w-full flex-1 flex-col gap-3 border-dashed border-foreground/20 bg-muted/40 px-6 py-6 text-center whitespace-normal hover:border-primary/60 hover:bg-primary/5 dark:bg-muted/30 dark:hover:bg-primary/10",
+            // While a file is held over it: solid border, tint and a ring.
             isDragging &&
-              "border-solid border-primary bg-primary/10 ring-4 ring-primary/15"
+              "border-solid border-primary bg-primary/5 ring-3 ring-primary/20"
           )}
           onClick={() => inputRef.current?.click()}
         >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-200 group-hover/drop:-translate-y-0.5 motion-reduce:transition-none dark:text-emerald-300">
-            <Upload className="size-5" aria-hidden />
-          </span>
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span>
+          <Upload
+            className="size-6 text-muted-foreground transition-colors group-hover/drop:text-primary"
+            strokeWidth={1.75}
+            aria-hidden
+          />
+          <span className="flex flex-col gap-1">
+            <span className="font-medium">
               {isReading
                 ? "Reading file…"
                 : isDragging
@@ -229,8 +238,8 @@ export function CsvDropZone({
             </span>
             {/* Darker than muted-foreground so it keeps 4.5:1 on the hover and
                 drag tints. */}
-            <span className="text-xs font-normal text-foreground/70">
-              or click to browse · CSV, up to 500 KB
+            <span className="type-caption font-normal text-foreground/70">
+              or choose a file. CSV, up to 500 KB.
             </span>
           </span>
         </Button>
@@ -239,7 +248,7 @@ export function CsvDropZone({
       {error && (
         <p
           role="alert"
-          className="flex items-start gap-2 text-sm text-destructive"
+          className="flex items-start gap-2 type-small text-danger"
         >
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           {error}

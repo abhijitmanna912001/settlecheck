@@ -1,35 +1,42 @@
 import { LoaderCircle } from "lucide-react"
 
+import { ResultsShell } from "@/components/results/results-header"
 import { Skeleton } from "@/components/ui/skeleton"
 
-// Shown while reconcile() runs. Same rough shape as the results, so the page
-// doesn't jump when they arrive.
+// Shown while reconcile() runs. The same frame and shapes as the results
+// (header, settlement bar, tiles, worksheet), so nothing jumps when they
+// arrive.
 export function ResultsSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
-      <p
-        role="status"
-        className="flex items-center gap-2 text-sm font-medium text-muted-foreground"
-      >
-        <LoaderCircle
-          className="size-4 text-primary motion-safe:animate-spin"
-          aria-hidden
-        />
-        Checking your files…
-      </p>
-      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-1 flex-col gap-3">
-          <Skeleton className="h-10 w-3/4 max-w-2xl xl:h-12" />
-          <Skeleton className="h-5 w-1/2 max-w-sm" />
+    <ResultsShell
+      header={
+        <div className="flex flex-col gap-3">
+          <p
+            role="status"
+            className="flex items-center gap-2 type-small font-medium text-muted-foreground"
+          >
+            <LoaderCircle
+              className="size-4 text-primary motion-safe:animate-spin"
+              aria-hidden
+            />
+            Checking your files…
+          </p>
+          <Skeleton className="h-10 w-80 max-w-full" />
+          <Skeleton className="h-7 w-96 max-w-full" />
         </div>
-        <Skeleton className="h-28 w-full shrink-0 rounded-2xl md:h-32 md:w-72" />
+      }
+    >
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-24 rounded-xl bg-card" />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-6 lg:grid-cols-12">
+          <Skeleton className="col-span-2 h-36 rounded-xl bg-card" />
+          <Skeleton className="col-span-2 h-36 rounded-xl bg-card md:col-span-4" />
+          <Skeleton className="h-36 rounded-xl bg-card md:col-span-2" />
+          <Skeleton className="h-36 rounded-xl bg-card md:col-span-2" />
+          <Skeleton className="col-span-2 h-36 rounded-xl bg-card" />
+        </div>
+        <Skeleton className="h-96 rounded-xl bg-card" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Skeleton className="h-36 rounded-2xl" />
-        <Skeleton className="h-36 rounded-2xl" />
-        <Skeleton className="h-36 rounded-2xl" />
-      </div>
-      <Skeleton className="h-96 rounded-2xl" />
-    </div>
+    </ResultsShell>
   )
 }

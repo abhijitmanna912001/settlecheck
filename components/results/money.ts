@@ -26,6 +26,10 @@ export const categoryLabel: Record<MoneyCategory, string> = {
   late: "Paid in full, late",
 }
 
+export function categoryOfType(type: ExceptionType) {
+  return categoryOf[type]
+}
+
 export function moneyCategory(exception: Exception) {
   return categoryOf[exception.type]
 }

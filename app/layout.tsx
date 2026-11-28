@@ -5,8 +5,6 @@ import "./globals.css"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
-import { Toaster } from "@/components/ui/sonner"
-import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
@@ -35,14 +33,12 @@ export default function RootLayout({
     >
       <body className="flex min-h-svh flex-col">
         <ThemeProvider>
-          <TooltipProvider>
-            <SiteHeader />
-            <main className="page-shell flex flex-1 flex-col gap-6 py-8 lg:py-10">
-              {children}
-            </main>
-            <SiteFooter />
-          </TooltipProvider>
-          <Toaster />
+          <SiteHeader />
+          {/* No page container here: each page sets its own bands, some of
+              which run edge to edge (the workbench, the results workspace),
+              with page-shell inside them. */}
+          <main className="flex flex-1 flex-col">{children}</main>
+          <SiteFooter />
         </ThemeProvider>
       </body>
     </html>

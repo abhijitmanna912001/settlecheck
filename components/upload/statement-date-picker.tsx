@@ -38,14 +38,11 @@ export function StatementDatePicker({
           <Button
             variant="outline"
             size="lg"
-            className="h-12 w-full justify-start gap-3 rounded-2xl px-4"
+            className="h-11 w-full justify-start gap-3 px-4 tabular-nums"
           />
         }
       >
-        <CalendarIcon
-          className="text-primary dark:text-emerald-300"
-          aria-hidden
-        />
+        <CalendarIcon className="text-muted-foreground" aria-hidden />
         <span className="sr-only">Statement end date: </span>
         {value ? (
           format(value, "d MMMM yyyy")
