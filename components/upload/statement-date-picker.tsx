@@ -2,7 +2,7 @@
 
 import { format, startOfDay } from "date-fns"
 import { CalendarIcon } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -27,6 +27,7 @@ export function StatementDatePicker({
   onChange: (date: Date) => void
 }) {
   const [open, setOpen] = useState(false)
+  const popupRef = useRef<HTMLDivElement>(null)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -43,11 +44,21 @@ export function StatementDatePicker({
         <span className="sr-only">Statement end date: </span>
         {value ? format(value, "d MMMM yyyy") : "Pick a date"}
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" aria-label="Statement end date">
+      {/* By default the popover focuses the "previous month" button. Focus a day
+          instead: the calendar gives exactly one day button tabindex="0". */}
+      <PopoverContent
+        ref={popupRef}
+        className="w-auto p-0"
+        aria-label="Statement end date"
+        initialFocus={() =>
+          popupRef.current?.querySelector<HTMLElement>(
+            'td button[tabindex="0"]'
+          ) ?? true
+        }
+      >
         <Calendar
           mode="single"
           required
-          autoFocus
           selected={value}
           defaultMonth={value}
           disabled={isFutureDay}
