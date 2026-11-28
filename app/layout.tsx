@@ -17,9 +17,9 @@ const fontMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "SettleCheck",
+  title: "SettleCheck: find payments that never reached your bank",
   description:
-    "Find settlement and bank statement mismatches, explained in plain language.",
+    "Upload your payment gateway settlement report and bank statement. SettleCheck finds missing, short, extra and late credits and explains each one in English or Hinglish.",
 }
 
 export default function RootLayout({

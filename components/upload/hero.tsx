@@ -47,7 +47,8 @@ const trustPoints = [
 
 export function TrustPoints() {
   return (
-    <ul className="flex flex-col gap-3">
+    // Two columns on desktop, so the example card below fits on screen.
+    <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-x-6">
       {trustPoints.map(({ icon: Icon, text }) => (
         <li key={text} className="flex items-center gap-3">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-emerald-300">

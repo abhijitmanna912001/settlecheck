@@ -38,7 +38,7 @@ export function SummaryCards({
     {
       category: "not_received",
       value: summary.totalAtRisk,
-      note: "Money you are owed",
+      note: "Settled by the gateway, not in your bank",
       icon: IndianRupee,
     },
     {

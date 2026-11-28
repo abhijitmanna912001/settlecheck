@@ -180,13 +180,13 @@ export function UploadForm() {
 
         {/* Phones: one column (intro, form, trust points). From 1024px: the
             hero on the left and the form on the right. */}
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-16 lg:pt-6">
-          <div className="flex flex-col gap-8">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-16 lg:pt-2">
+          <div className="flex flex-col gap-8 lg:gap-6">
             <HeroIntro />
             {/* Desktop copies. Only one copy of each is ever displayed, so
                 keyboard and screen reader users meet it once, in the order
                 they see it. */}
-            <div className="hidden flex-col gap-8 lg:flex">
+            <div className="hidden flex-col gap-6 lg:flex">
               <TrustPoints />
               <div>{sampleButton("")}</div>
               {/* Overlaps the step card by 24px (the 64px gap plus 24),

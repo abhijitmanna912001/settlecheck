@@ -1,11 +1,13 @@
 import { CircleCheck } from "lucide-react"
 
 import { ExceptionsPanel } from "@/components/results/exceptions-panel"
+import { ExplanationLanguageSwitch } from "@/components/results/explanation-language-switch"
 import { fadeIn } from "@/components/results/fade-in"
 import { type ExceptionRow } from "@/components/results/exceptions-table"
 import { SummaryCards } from "@/components/results/summary-cards"
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -45,9 +47,16 @@ export function ResultsView({
             <CardTitle>
               <h2>Exceptions</h2>
             </CardTitle>
-            <CardDescription>
+            {/* col-start-1: otherwise, on phones, the grid puts it in the
+                empty second column. */}
+            <CardDescription className="col-start-1">
               Largest amount first. Choose a row for full details.
             </CardDescription>
+            {/* Phones: its own line under the description. From 640px: top
+                right, beside the title. */}
+            <CardAction className="col-start-1 row-span-1 row-start-3 justify-self-start sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:justify-self-end">
+              <ExplanationLanguageSwitch />
+            </CardAction>
           </CardHeader>
           <CardContent>
             <ExceptionsPanel rows={rows} />

@@ -127,7 +127,7 @@ export function ExceptionsPanel({ rows }: { rows: ExceptionRow[] }) {
           ))}
         </TabsList>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative flex-1 lg:w-64 lg:flex-none">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
