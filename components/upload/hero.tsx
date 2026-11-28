@@ -10,7 +10,7 @@ export function HeroIntro() {
     <div className="flex flex-col gap-4">
       <Badge
         variant="outline"
-        className="h-auto gap-1.5 bg-background/70 px-3 py-1 text-primary backdrop-blur"
+        className="h-auto gap-1.5 bg-background/70 px-3 py-1 text-primary backdrop-blur dark:text-emerald-300"
       >
         <Store aria-hidden />
         For online sellers
@@ -37,7 +37,7 @@ export function TrustPoints() {
     <ul className="flex flex-col gap-3">
       {trustPoints.map(({ icon: Icon, text }) => (
         <li key={text} className="flex items-center gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-emerald-300">
             <Icon className="size-4" aria-hidden />
           </span>
           <span className="text-sm">{text}</span>

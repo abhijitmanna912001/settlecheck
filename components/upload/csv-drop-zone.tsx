@@ -172,7 +172,7 @@ export function CsvDropZone({
           )}
           onClick={() => inputRef.current?.click()}
         >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-emerald-300">
             <Upload className="size-5" aria-hidden />
           </span>
           <span className="flex min-w-0 flex-col gap-0.5">
