@@ -11,11 +11,12 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { CsvDropZone, type CsvFile } from "@/components/upload/csv-drop-zone"
 import { handleTrySample } from "@/components/upload/handlers"
+import { IssueList } from "@/components/upload/issue-list"
 import { RunResults } from "@/components/upload/run-results"
 import { StatementDatePicker } from "@/components/upload/statement-date-picker"
 import { StepCard } from "@/components/upload/step-card"
 import { useLanguage } from "@/components/use-language"
-import type { ReconcileResult } from "@/lib/types"
+import type { InputIssue, ReconcileResult } from "@/lib/types"
 
 export function UploadForm() {
   const [settlement, setSettlement] = useState<CsvFile | null>(null)
@@ -23,7 +24,8 @@ export function UploadForm() {
   const [endDate, setEndDate] = useState<Date>()
   const [language] = useLanguage()
   const [isRunning, setIsRunning] = useState(false)
-  const [problem, setProblem] = useState<ReconcileOutcome | null>(null)
+  const [issues, setIssues] = useState<InputIssue[]>([])
+  const [hasFailed, setHasFailed] = useState(false)
   const [run, setRun] = useState<{
     result: ReconcileResult
     source: string
@@ -52,13 +54,22 @@ export function UploadForm() {
   const currentIndex = steps.findIndex((step) => !step.isDone)
   const missing = steps.filter((step) => !step.isDone).map((step) => step.name)
 
+  const issuesFor = (source: InputIssue["source"]) =>
+    issues.filter((issue) => issue.source === source)
+
+  // Once an input changes, its old problems no longer apply.
+  function clearIssues(source: InputIssue["source"]) {
+    setIssues((current) => current.filter((issue) => issue.source !== source))
+  }
+
   // Shared by every way of starting a run.
   async function start(
     action: () => Promise<ReconcileOutcome>,
     source: string
   ) {
     setIsRunning(true)
-    setProblem(null)
+    setIssues([])
+    setHasFailed(false)
     let outcome: ReconcileOutcome
     try {
       outcome = await action()
@@ -68,8 +79,10 @@ export function UploadForm() {
     }
     if (outcome.status === "ok") {
       setRun({ result: outcome.result, source })
+    } else if (outcome.status === "invalid") {
+      setIssues(outcome.issues)
     } else {
-      setProblem(outcome)
+      setHasFailed(true)
     }
     setIsRunning(false)
   }
@@ -93,7 +106,8 @@ export function UploadForm() {
     setSettlement(null)
     setBank(null)
     setEndDate(undefined)
-    setProblem(null)
+    setIssues([])
+    setHasFailed(false)
     setRun(null)
   }
 
@@ -128,12 +142,17 @@ export function UploadForm() {
           description="The CSV from your payment gateway."
           isDone={steps[0].isDone}
           isCurrent={currentIndex === 0}
+          hasError={issuesFor("settlementCsv").length > 0}
         >
           <CsvDropZone
             label="settlement report"
             value={settlement}
-            onChange={setSettlement}
+            onChange={(file) => {
+              setSettlement(file)
+              clearIssues("settlementCsv")
+            }}
           />
+          <IssueList issues={issuesFor("settlementCsv")} />
         </StepCard>
 
         <StepCard
@@ -142,8 +161,17 @@ export function UploadForm() {
           description="The CSV from your bank for the same period."
           isDone={steps[1].isDone}
           isCurrent={currentIndex === 1}
+          hasError={issuesFor("bankCsv").length > 0}
         >
-          <CsvDropZone label="bank statement" value={bank} onChange={setBank} />
+          <CsvDropZone
+            label="bank statement"
+            value={bank}
+            onChange={(file) => {
+              setBank(file)
+              clearIssues("bankCsv")
+            }}
+          />
+          <IssueList issues={issuesFor("bankCsv")} />
         </StepCard>
 
         <StepCard
@@ -152,11 +180,26 @@ export function UploadForm() {
           description="The last day your bank statement covers."
           isDone={steps[2].isDone}
           isCurrent={currentIndex === 2}
+          hasError={issuesFor("statementEndDate").length > 0}
         >
-          <StatementDatePicker value={endDate} onChange={setEndDate} />
+          <StatementDatePicker
+            value={endDate}
+            onChange={(date) => {
+              setEndDate(date)
+              clearIssues("statementEndDate")
+            }}
+          />
+          <IssueList issues={issuesFor("statementEndDate")} />
         </StepCard>
 
-        {problem && (
+        {issues.length > 0 && (
+          <p className="text-sm text-destructive">
+            We couldn&apos;t reconcile yet. Fix the problems in the steps marked
+            above.
+          </p>
+        )}
+
+        {hasFailed && (
           <Alert variant="destructive">
             <CircleAlert aria-hidden />
             <AlertTitle>Something went wrong</AlertTitle>

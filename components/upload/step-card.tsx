@@ -1,4 +1,4 @@
-import { Check } from "lucide-react"
+import { Check, CircleAlert } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import {
@@ -17,6 +17,7 @@ export function StepCard({
   description,
   isDone,
   isCurrent,
+  hasError,
   children,
 }: {
   step: number
@@ -24,6 +25,7 @@ export function StepCard({
   description: string
   isDone: boolean
   isCurrent: boolean
+  hasError: boolean
   children: React.ReactNode
 }) {
   return (
@@ -39,7 +41,13 @@ export function StepCard({
         </CardTitle>
         <CardDescription>{description}</CardDescription>
         <CardAction>
-          {isDone && (
+          {hasError && (
+            <Badge variant="destructive">
+              <CircleAlert aria-hidden />
+              Needs fixing
+            </Badge>
+          )}
+          {isDone && !hasError && (
             <Badge variant="secondary">
               <Check aria-hidden />
               Done
