@@ -1,6 +1,6 @@
 import { categoryLabel, moneyCategory } from "@/components/results/money"
 import { exceptionMeta } from "@/components/results/exception-badge"
-import { describeType } from "@/components/results/type-descriptions"
+import { explainException } from "@/lib/explanations"
 import type { Exception, Language } from "@/lib/types"
 
 // Excel runs a cell that starts with one of these as a formula. Prefixing a
@@ -39,8 +39,8 @@ export function exceptionsToCsv(
       textCell(e.bankDate ?? ""),
       // A plain number, so spreadsheets can add it up.
       e.amountAtRisk.toFixed(2),
-      // The real explanation once it exists, otherwise the type description.
-      textCell(e.explanation ?? describeType(e.type, language)),
+      // In the language on screen, the same text the table shows for a run.
+      textCell(explainException(e, language)),
     ].join(",")
   )
   // The BOM tells Excel the file is UTF-8, so ₹ and Hinglish show correctly.
