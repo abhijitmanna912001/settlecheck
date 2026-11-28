@@ -97,11 +97,11 @@ export function ExceptionsTable({
     setOpen(true)
   }
 
-  // Small uppercase labels on a solid background, so rows don't show through
-  // while it sticks under the 64px site header. Phones keep the sideways
+  // Small uppercase labels on a solid background with square corners, so
+  // rows don't show through while it sticks under the 64px site header. Phones keep the sideways
   // scroll, where sticky can't work, so it only sticks from 640px up.
   const head =
-    "h-10 bg-muted px-2 text-xs font-medium tracking-wide text-foreground/75 uppercase first:rounded-l-lg last:rounded-r-lg sm:sticky sm:px-3 sm:top-16 sm:z-10"
+    "h-10 bg-muted px-2 text-xs font-medium tracking-wide text-foreground/75 uppercase sm:sticky sm:px-3 sm:top-16 sm:z-10"
 
   return (
     <>

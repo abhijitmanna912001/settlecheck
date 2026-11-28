@@ -14,6 +14,7 @@ import { CsvDropZone, type CsvFile } from "@/components/upload/csv-drop-zone"
 import {
   ExamplePreview,
   HeroIntro,
+  HowItWorks,
   TrustPoints,
 } from "@/components/upload/hero"
 import { IssueList } from "@/components/upload/issue-list"
@@ -151,11 +152,12 @@ export function UploadForm() {
   const sampleButton = (className: string) => (
     <Button
       size="lg"
-      variant="outline"
+      variant="secondary"
       className={className}
       onClick={trySample}
     >
       Try with sample data
+      <ArrowRight data-icon="inline-end" aria-hidden />
     </Button>
   )
 
@@ -187,7 +189,10 @@ export function UploadForm() {
             <div className="hidden flex-col gap-8 lg:flex">
               <TrustPoints />
               <div>{sampleButton("")}</div>
-              <ExamplePreview />
+              {/* Overlaps the step card by 24px (the 64px gap plus 24),
+                  which stays inside the card's 32px padding, so it never
+                  covers a control. It also ignores clicks. */}
+              <ExamplePreview className="relative z-10 -mr-22" />
             </div>
           </div>
 
@@ -291,6 +296,10 @@ export function UploadForm() {
           <div className="lg:hidden">
             <TrustPoints />
           </div>
+        </div>
+
+        <div className="mx-auto mt-16 w-full max-w-2xl lg:mt-24 lg:max-w-none">
+          <HowItWorks />
         </div>
       </div>
     </>
