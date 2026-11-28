@@ -1,7 +1,8 @@
 "use client"
 
 import { format, isValid, parseISO } from "date-fns"
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
+import { flushSync } from "react-dom"
 
 import { ExceptionBadge } from "@/components/results/exception-badge"
 import { formatRupees } from "@/components/results/format"
@@ -51,12 +52,29 @@ function formatDate(value: string) {
   return isValid(date) ? format(date, "d MMM yyyy") : value
 }
 
+// Rendering thousands of rows at once freezes the page, so show them in steps.
+const PAGE_SIZE = 200
+const count = new Intl.NumberFormat("en-IN")
+
 export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
   // Kept separate from `open` so the drawer keeps its content while it
   // animates closed.
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const selected = rows.find((row) => row.exception.id === selectedId)
+
+  const [limit, setLimit] = useState(PAGE_SIZE)
+  // A slice from the start keeps the order the rows arrived in.
+  const visibleRows = rows.slice(0, limit)
+  const statusRef = useRef<HTMLParagraphElement>(null)
+
+  function showMore() {
+    const next = limit + PAGE_SIZE
+    flushSync(() => setLimit(next))
+    // The button disappears after the last step. Don't let keyboard focus
+    // fall back to the top of the page.
+    if (next >= rows.length) statusRef.current?.focus()
+  }
 
   function openRow(id: string) {
     setSelectedId(id)
@@ -79,7 +97,7 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map(({ exception, explanation, description }) => (
+          {visibleRows.map(({ exception, explanation, description }) => (
             // The whole row is clickable for mouse users. Keyboard users use
             // the reference button, because a <tr> can't take focus.
             <TableRow
@@ -116,6 +134,25 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
           ))}
         </TableBody>
       </Table>
+
+      {rows.length > PAGE_SIZE && (
+        <div className="mt-4 flex flex-col items-center gap-3">
+          <p
+            ref={statusRef}
+            tabIndex={-1}
+            aria-live="polite"
+            className="text-sm text-muted-foreground"
+          >
+            Showing {count.format(visibleRows.length)} of{" "}
+            {count.format(rows.length)}
+          </p>
+          {visibleRows.length < rows.length && (
+            <Button variant="outline" onClick={showMore}>
+              Show more
+            </Button>
+          )}
+        </div>
+      )}
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-md">
