@@ -10,9 +10,20 @@ import type {
   ReconcileResult,
 } from "@/lib/types"
 
+// Shaped like the engine's output: ids are `${type}:${ref}` (the bank ref for
+// duplicate and orphan credits), and the list is already ranked largest first.
 const exceptions: Exception[] = [
   {
-    id: "exc-01",
+    id: "orphan_credit:NEFT-HDFC-N3261126007784512-ACME-TRADERS-PVT-LTD-REFUND",
+    type: "orphan_credit",
+    amountAtRisk: 22000,
+    settlementRef: null,
+    bankRef: "NEFT-HDFC-N3261126007784512-ACME-TRADERS-PVT-LTD-REFUND",
+    bankDate: "2026-11-14",
+    explanation: null,
+  },
+  {
+    id: "missing_credit:setl_NX81kQ2",
     type: "missing_credit",
     amountAtRisk: 18450,
     settlementRef: "setl_NX81kQ2",
@@ -21,17 +32,28 @@ const exceptions: Exception[] = [
     explanation: null,
   },
   {
-    id: "exc-02",
-    type: "short_credit",
-    amountAtRisk: 1249.5,
-    settlementRef: "setl_NX93hT7",
-    bankRef: "UTR2026110412345",
-    settlementDate: "2026-11-04",
-    bankDate: "2026-11-05",
+    id: "duplicate_credit:UTR2026110855502",
+    type: "duplicate_credit",
+    amountAtRisk: 7999,
+    settlementRef: "setl_NY15rW9",
+    bankRef: "UTR2026110855502",
+    settlementDate: "2026-11-08",
+    bankDate: "2026-11-09",
     explanation: null,
   },
   {
-    id: "exc-03",
+    // Its explanation fails on purpose, to show the fallback.
+    id: "ambiguous_match:setl_NY38cD6",
+    type: "ambiguous_match",
+    amountAtRisk: 5000,
+    settlementRef: "setl_NY38cD6",
+    bankRef: null,
+    candidateBankRefs: ["UTR2026111200417", "UTR2026111300952"],
+    settlementDate: "2026-11-12",
+    explanation: null,
+  },
+  {
+    id: "excess_credit:setl_NY02pL4",
     type: "excess_credit",
     amountAtRisk: 3200,
     settlementRef: "setl_NY02pL4",
@@ -41,51 +63,33 @@ const exceptions: Exception[] = [
     explanation: null,
   },
   {
-    id: "exc-04",
-    type: "duplicate_credit",
-    amountAtRisk: 7999,
-    settlementRef: "setl_NY15rW9",
-    bankRef: "UTR2026110855501",
-    settlementDate: "2026-11-08",
-    bankDate: "2026-11-09",
+    id: "short_credit:setl_NX93hT7",
+    type: "short_credit",
+    amountAtRisk: 1249.5,
+    settlementRef: "setl_NX93hT7",
+    bankRef: "UTR2026110412345",
+    settlementDate: "2026-11-04",
+    bankDate: "2026-11-05",
     explanation: null,
   },
   {
-    id: "exc-05",
-    type: "late_settlement",
-    amountAtRisk: 3200,
-    settlementRef: "setl_NY27aB1",
-    bankRef: "UTR2026111677001",
-    settlementDate: "2026-11-10",
-    bankDate: "2026-11-16",
-    explanation: null,
-  },
-  {
-    // The explanation for this one fails on purpose, to show the fallback.
-    id: "exc-06",
-    type: "ambiguous_match",
-    amountAtRisk: 5000,
-    settlementRef: "setl_NY38cD6",
-    bankRef: null,
-    settlementDate: "2026-11-12",
-    explanation: null,
-  },
-  {
-    id: "exc-07",
-    type: "orphan_credit",
-    amountAtRisk: 22000,
-    settlementRef: null,
-    bankRef: "NEFT-HDFC-N3261126007784512-ACME-TRADERS-PVT-LTD-REFUND",
-    bankDate: "2026-11-14",
-    explanation: null,
-  },
-  {
-    id: "exc-08",
+    id: "missing_credit:setl_NY51eF3",
     type: "missing_credit",
     amountAtRisk: 649,
     settlementRef: "setl_NY51eF3",
     bankRef: null,
     settlementDate: "2026-11-18",
+    explanation: null,
+  },
+  {
+    // Late settlements always have 0: the money arrived in full.
+    id: "late_settlement:setl_NY27aB1",
+    type: "late_settlement",
+    amountAtRisk: 0,
+    settlementRef: "setl_NY27aB1",
+    bankRef: "UTR2026111677001",
+    settlementDate: "2026-11-10",
+    bankDate: "2026-11-16",
     explanation: null,
   },
 ]
@@ -107,6 +111,7 @@ export async function getSampleResult(): Promise<ReconcileResult> {
     summary: {
       totalSettlements: 214,
       matchedCount: 206,
+      // 206 paired minus 4 pairs with an issue: duplicate, excess, short, late.
       cleanMatchCount: 202,
       pendingCount: 2,
       exceptionCount: exceptions.length,
@@ -156,10 +161,10 @@ export async function getMockExplanation(
   cacheLife("hours")
 
   // Different delays per row, so you can watch them arrive one by one.
-  const rowNumber = Number(exception.id.slice(-2))
-  await sleep(400 + rowNumber * 300)
+  const position = exceptions.findIndex((e) => e.id === exception.id)
+  await sleep(700 + position * 300)
 
-  if (exception.id === "exc-06") {
+  if (exception.type === "ambiguous_match") {
     // Errors are not cached, so this fails on every request.
     throw new Error("Mock: the Claude API timed out")
   }
@@ -191,8 +196,8 @@ function explanationText(e: Exception, language: Language) {
         : `Payout ${ref} seems to have been credited twice. The extra ${amount} may be reversed by the bank or the gateway, so don't spend it until it's confirmed.`
     case "late_settlement":
       return hinglish
-        ? `${ref} ka ${amount} ${e.settlementDate} ko settle hua lekin bank mein ${e.bankDate} ko aaya, jo normal se late hai. Paisa poora hai, par baar baar delay ho to gateway se baat kijiye.`
-        : `${ref} for ${amount} settled on ${e.settlementDate} but reached your bank on ${e.bankDate}, later than usual. Nothing is missing, but raise it with the gateway if delays keep happening.`
+        ? `${ref} ${e.settlementDate} ko settle hua lekin bank mein ${e.bankDate} ko aaya, jo normal se late hai. Paisa poora aaya hai, par baar baar delay ho to gateway se baat kijiye.`
+        : `${ref} settled on ${e.settlementDate} but reached your bank on ${e.bankDate}, later than usual. The full amount arrived, but raise it with the gateway if delays keep happening.`
     case "orphan_credit":
       return hinglish
         ? `Bank mein ${amount} ka credit (${ref}) aaya jo settlement report mein kisi se match nahi karta. Yeh kisi doosre gateway ya direct transfer se ho sakta hai. Pata kijiye kisne bheja.`
@@ -208,6 +213,11 @@ function explanationText(e: Exception, language: Language) {
 export function fallbackExplanation(e: Exception, language: Language) {
   const amount = formatRupees(e.amountAtRisk)
   const ref = referenceOf(e)
+  if (e.type === "late_settlement") {
+    return language === "hinglish"
+      ? `${ref} ka paisa poora aaya, lekin late aaya.`
+      : `The money for ${ref} arrived in full, but late.`
+  }
   return language === "hinglish"
     ? `${ref} ke liye ${amount} risk par hai. Detailed explanation abhi available nahi hai, isliye gateway dashboard mein yeh transaction check kijiye.`
     : `${amount} is at risk for ${ref}. A detailed explanation isn't available right now, so check this transaction in your gateway dashboard.`
