@@ -1,0 +1,103 @@
+// SettleCheck database schema.
+//
+// What is stored: the output of a reconciliation run (its summary and its
+// exceptions). What is never stored: the uploaded CSV files, their names,
+// bank narrations, or rows that matched cleanly.
+//
+// Money is stored as whole paise (BigInt), the same unit the engine works in.
+// lib/types.ts exposes rupees; multiply by 100 and round on the way in,
+// divide by 100 on the way out.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+// The connection URL is not here. Prisma 7 reads it from prisma.config.ts for
+// the CLI, and the app passes it to the Neon adapter in lib/prisma.ts.
+datasource db {
+  provider = "postgresql"
+}
+
+// Must stay identical to ExceptionType in lib/types.ts.
+enum ExceptionType {
+  missing_credit
+  short_credit
+  excess_credit
+  duplicate_credit
+  late_settlement
+  orphan_credit
+  ambiguous_match
+
+  @@map("exception_type")
+}
+
+// Must stay identical to Language in lib/types.ts.
+enum Language {
+  en
+  hinglish
+
+  @@map("language")
+}
+
+// One successful reconciliation run. The summary lives on the same row
+// because a run always has exactly one summary and they are written together.
+model ReconciliationRun {
+  // Random UUID (v4). There are no accounts yet, so the id is the only thing
+  // protecting a run: it must not be guessable or sequential.
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  // Inputs that shaped the result.
+  statementEndDate DateTime @map("statement_end_date") @db.Date
+  // Language the stored explanations were written in.
+  language         Language
+
+  // ReconcileSummary, counts.
+  totalSettlements Int @map("total_settlements")
+  matchedCount     Int @map("matched_count")
+  cleanMatchCount  Int @map("clean_match_count")
+  pendingCount     Int @map("pending_count")
+  exceptionCount   Int @map("exception_count")
+
+  // ReconcileSummary, money in paise. Three different kinds of money: they
+  // are kept apart and must never be added together or netted off.
+  totalAtRiskPaise       BigInt @map("total_at_risk_paise") // not received
+  totalOverReceivedPaise BigInt @map("total_over_received_paise") // received extra
+  totalUnverifiedPaise   BigInt @map("total_unverified_paise") // could not be tied
+
+  exceptions ReconciliationException[]
+
+  // For listing recent runs and for deleting old ones.
+  @@index([createdAt])
+  @@map("reconciliation_runs")
+}
+
+// One exception of a run. Mirrors Exception in lib/types.ts.
+model ReconciliationException {
+  runId       String @map("run_id") @db.Uuid
+  // Exception.id from the engine: `${type}:${ref}`. Stable and unique inside
+  // one run, but two runs can both have "missing_credit:SETL-1".
+  exceptionId String @map("exception_id")
+  // Place in the engine's ranked list, starting at 0. Stored so a saved run
+  // reads back in the order it was shown, without repeating the sort rule.
+  position    Int
+
+  type              ExceptionType
+  // Exception.amountAtRisk in paise. Never negative; 0 for late_settlement.
+  amountAtRiskPaise BigInt        @map("amount_at_risk_paise")
+  settlementRef     String?       @map("settlement_ref")
+  bankRef           String?       @map("bank_ref")
+  // Only filled for ambiguous_match. Empty for every other type.
+  candidateBankRefs String[]      @map("candidate_bank_refs")
+  settlementDate    DateTime?     @map("settlement_date") @db.Date
+  bankDate          DateTime?     @map("bank_date") @db.Date
+  explanation       String?
+
+  // An exception means nothing without its run, so it is deleted with it.
+  run ReconciliationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, exceptionId])
+  @@unique([runId, position])
+  @@map("reconciliation_exceptions")
+}
