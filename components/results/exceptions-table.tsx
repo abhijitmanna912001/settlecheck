@@ -23,6 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { cn } from "@/lib/utils"
 
 export type ExceptionRow = {
   exception: Exception
@@ -63,7 +64,7 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
         <TableHeader>
           <TableRow>
             <TableHead>Type</TableHead>
-            <TableHead>Reference</TableHead>
+            <TableHead className="hidden sm:table-cell">Reference</TableHead>
             <TableHead className="text-right">At risk</TableHead>
             <TableHead className="hidden sm:table-cell">Explanation</TableHead>
           </TableRow>
@@ -77,20 +78,24 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
               className="cursor-pointer"
               onClick={() => openRow(exception.id)}
             >
+              {/* On phones the reference sits under the badge, so the amount
+                  still fits. Only one of the two buttons is ever displayed;
+                  the hidden one can't be focused or read out. */}
               <TableCell>
-                <ExceptionBadge type={exception.type} />
+                <div className="flex flex-col items-start gap-1.5">
+                  <ExceptionBadge type={exception.type} />
+                  <ReferenceButton
+                    className="sm:hidden"
+                    exception={exception}
+                    onClick={() => openRow(exception.id)}
+                  />
+                </div>
               </TableCell>
-              <TableCell>
-                <Button
-                  variant="link"
-                  className="h-auto max-w-32 justify-start p-0 sm:max-w-48"
+              <TableCell className="hidden sm:table-cell">
+                <ReferenceButton
+                  exception={exception}
                   onClick={() => openRow(exception.id)}
-                >
-                  <span className="sr-only">View details for </span>
-                  <span className="truncate font-mono text-xs">
-                    {referenceOf(exception)}
-                  </span>
-                </Button>
+                />
               </TableCell>
               <TableCell className="text-right tabular-nums">
                 {formatRupees(exception.amountAtRisk)}
@@ -114,6 +119,29 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
         </SheetContent>
       </Sheet>
     </>
+  )
+}
+
+function ReferenceButton({
+  exception,
+  onClick,
+  className,
+}: {
+  exception: Exception
+  onClick: () => void
+  className?: string
+}) {
+  return (
+    <Button
+      variant="link"
+      className={cn("h-auto max-w-40 justify-start p-0 sm:max-w-48", className)}
+      onClick={onClick}
+    >
+      <span className="sr-only">View details for </span>
+      <span className="truncate font-mono text-xs">
+        {referenceOf(exception)}
+      </span>
+    </Button>
   )
 }
 

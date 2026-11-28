@@ -1,0 +1,33 @@
+// DEV ROUTE: shows the results screen with mock data until the backend exists.
+
+import type { Metadata } from "next"
+
+import { getSampleResult } from "@/app/_mock/sample-result"
+import { StreamedExplanation } from "@/app/results/mock/explanation"
+import { ResultsHeading } from "@/app/results/mock/results-heading"
+import {
+  ResultsView,
+  sortByAmountAtRisk,
+} from "@/components/results/results-view"
+
+export const metadata: Metadata = { title: "Results (mock) · SettleCheck" }
+
+export default async function Page() {
+  // Cached, so the summary and table are part of the prerendered page.
+  const result = await getSampleResult()
+
+  const rows = sortByAmountAtRisk(result.exceptions).map((exception) => ({
+    exception,
+    // Use the explanation if the result already has one, otherwise stream it.
+    explanation: exception.explanation ?? (
+      <StreamedExplanation exception={exception} />
+    ),
+  }))
+
+  return (
+    <div className="flex flex-col gap-6">
+      <ResultsHeading />
+      <ResultsView summary={result.summary} rows={rows} />
+    </div>
+  )
+}
