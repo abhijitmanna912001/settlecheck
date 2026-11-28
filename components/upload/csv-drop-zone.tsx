@@ -167,15 +167,23 @@ export function CsvDropZone({
           ref={browseRef}
           variant="outline"
           className={cn(
-            "h-auto w-full flex-col gap-2 rounded-2xl border-2 border-dashed px-4 py-8 whitespace-normal",
-            isDragging && "border-primary bg-muted"
+            "h-auto w-full justify-start gap-3 rounded-2xl border-2 border-dashed bg-transparent px-4 py-4 text-left whitespace-normal hover:border-primary/40 hover:bg-primary/5",
+            isDragging && "border-primary bg-primary/10"
           )}
           onClick={() => inputRef.current?.click()}
         >
-          <Upload className="size-6 text-muted-foreground" aria-hidden />
-          <span>{isReading ? "Reading file…" : `Drop your ${label} here`}</span>
-          <span className="font-normal text-muted-foreground">
-            or click to browse. CSV only, up to 500 KB.
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Upload className="size-5" aria-hidden />
+          </span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span>
+              {isReading ? "Reading file…" : `Drop your ${label} here`}
+            </span>
+            {/* Darker than muted-foreground so it keeps 4.5:1 on the hover and
+                drag tints. */}
+            <span className="text-xs font-normal text-foreground/70">
+              or click to browse · CSV, up to 500 KB
+            </span>
           </span>
         </Button>
       )}
