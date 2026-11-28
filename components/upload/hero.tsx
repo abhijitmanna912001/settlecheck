@@ -43,7 +43,10 @@ export function HeroIntro() {
 }
 
 const trustPoints = [
-  { icon: ShieldCheck, text: "Your files are only used for this check" },
+  {
+    icon: ShieldCheck,
+    text: "We don't store your uploaded files. Only check results are saved.",
+  },
   { icon: Calculator, text: "Numbers are calculated, not guessed by AI" },
   { icon: Banknote, text: "Understands UTRs, NEFT and IMPS credits" },
   { icon: Languages, text: "Explained in English or Hinglish" },
