@@ -189,12 +189,17 @@ function ExceptionDetails({
       label: "Settlement date",
       value: exception.settlementDate && formatDate(exception.settlementDate),
     },
-    { label: "Bank reference", value: exception.bankRef },
     {
       label: "Bank date",
       value: exception.bankDate && formatDate(exception.bankDate),
     },
   ]
+  // Ambiguous matches have no single bank reference (bankRef stays null), so
+  // the candidates get their own list below instead of "Not found".
+  const candidates = exception.candidateBankRefs ?? []
+  if (candidates.length === 0) {
+    details.splice(2, 0, { label: "Bank reference", value: exception.bankRef })
+  }
   const delay =
     exception.type === "late_settlement" ? daysLate(exception) : null
   if (delay !== null) {
@@ -238,6 +243,26 @@ function ExceptionDetails({
             </div>
           ))}
         </dl>
+
+        {candidates.length > 0 && (
+          <section className="flex flex-col gap-2">
+            <h3 className="font-medium">
+              Possible bank credits ({candidates.length})
+            </h3>
+            <p className="text-muted-foreground">
+              Any one of these could be this settlement. Check them in your bank
+              app.
+            </p>
+            {/* Earliest first, in the order the engine gives them. */}
+            <ol className="flex flex-col gap-1">
+              {candidates.map((ref) => (
+                <li key={ref} className="font-mono text-xs break-all">
+                  {ref}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
       </div>
     </>
   )
