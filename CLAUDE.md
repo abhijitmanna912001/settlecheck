@@ -8,7 +8,7 @@ Web app for small online merchants: upload a payment gateway settlement CSV and 
 Next.js 16 (App Router), React 19, TypeScript, shadcn/ui on Base UI (not Radix), Tailwind, Geist font, Lucide icons. React Compiler and Cache Components are enabled in next.config.ts. Database later: Neon Postgres with Prisma. Claude API for explanations only. Package manager: npm only.
 
 ## Check current docs before using any API
-These versions are new. Before using a Next.js or shadcn API, read the current docs (https://nextjs.org/docs/llms.txt, and `npx shadcn@latest docs <component>`). Do not rely on older tutorials: shadcn examples may assume Radix, not Base UI.
+Next.js: follow AGENTS.md and read the relevant guide in node_modules/next/dist/docs/ before writing code. shadcn: run `npx shadcn@latest docs <component>` before using a component. This project uses Base UI, not Radix, so older shadcn examples may not apply.
 
 ## Ownership (two people, one repo)
 - Abhijit owns: /app pages and layouts, /components, styling, all UI.
