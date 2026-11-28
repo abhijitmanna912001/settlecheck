@@ -1,0 +1,44 @@
+{
+  "name": "Late settlement",
+  "purpose": "Two settlements arrive in full but after the 2-day window: one on day 3, just late, and one 9 days later. A third arrives exactly on day 2 and is on time. Nothing is at risk.",
+  "settlementFile": "08-late-settlement.settlements.csv",
+  "bankFile": "08-late-settlement.bank.csv",
+  "statementEndDate": "2026-11-24",
+  "settlementRows": 9,
+  "bankRows": 10,
+  "bankCredits": 9,
+  "bankDebits": 1,
+  "summary": {
+    "totalSettlements": 9,
+    "matchedCount": 9,
+    "cleanMatchCount": 7,
+    "pendingCount": 0,
+    "exceptionCount": 2,
+    "totalAtRisk": 0,
+    "totalOverReceived": 0,
+    "totalUnverified": 0
+  },
+  "countByType": {
+    "missing_credit": 0,
+    "short_credit": 0,
+    "duplicate_credit": 0,
+    "excess_credit": 0,
+    "ambiguous_match": 0,
+    "orphan_credit": 0,
+    "late_settlement": 2
+  },
+  "exceptions": [
+    {
+      "type": "late_settlement",
+      "settlementRef": "setl_CTapBWj1p8vapN",
+      "bankRef": "S40901756",
+      "amountAtRisk": 0
+    },
+    {
+      "type": "late_settlement",
+      "settlementRef": "setl_MZnfcGMaYRCaAt",
+      "bankRef": "S40903495",
+      "amountAtRisk": 0
+    }
+  ]
+}

@@ -3,16 +3,22 @@
 // A thin layer between the upload form and the engine: validate the input, call
 // reconcile(), and turn errors into a ReconcileOutcome.
 
+import { cookies } from "next/headers"
+
 import type { ReconcileOutcome } from "@/app/actions/outcome"
 import { getSampleRun } from "@/app/actions/sample-data"
-import { parseLanguage } from "@/components/language-cookie"
+import { LANGUAGE_COOKIE, parseLanguage } from "@/components/language-cookie"
 import { MAX_CSV_BYTES } from "@/components/upload/limits"
 import { InputValidationError } from "@/lib/csv"
 import { reconcile } from "@/lib/reconciliation"
 
 export async function reconcileSample(): Promise<ReconcileOutcome> {
   try {
-    return { status: "ok", result: await getSampleRun() }
+    // Explain the sample in the language the visitor has chosen. The header
+    // switcher stores it in a cookie, so the form does not need to send it.
+    const cookieStore = await cookies()
+    const language = parseLanguage(cookieStore.get(LANGUAGE_COOKIE)?.value)
+    return { status: "ok", result: await getSampleRun(language) }
   } catch (error) {
     // A broken sample file is our bug, so there is nothing for the user to fix.
     console.error("reconcileSample failed", error)

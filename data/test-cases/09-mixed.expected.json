@@ -1,0 +1,156 @@
+{
+  "name": "Mixed realistic month",
+  "purpose": "A realistic month for a busy store: 62 settlements, mostly clean, with every exception type, pending settlements at the end of the period, and ordinary business debits in the statement.",
+  "settlementFile": "09-mixed.settlements.csv",
+  "bankFile": "09-mixed.bank.csv",
+  "statementEndDate": "2026-11-27",
+  "settlementRows": 62,
+  "bankRows": 68,
+  "bankCredits": 62,
+  "bankDebits": 6,
+  "summary": {
+    "totalSettlements": 62,
+    "matchedCount": 54,
+    "cleanMatchCount": 45,
+    "pendingCount": 2,
+    "exceptionCount": 19,
+    "totalAtRisk": 200249.76,
+    "totalOverReceived": 66300.5,
+    "totalUnverified": 116049
+  },
+  "countByType": {
+    "missing_credit": 3,
+    "short_credit": 4,
+    "duplicate_credit": 2,
+    "excess_credit": 2,
+    "ambiguous_match": 3,
+    "orphan_credit": 3,
+    "late_settlement": 2
+  },
+  "exceptions": [
+    {
+      "type": "missing_credit",
+      "settlementRef": "setl_ZaDL7U8asayumn",
+      "bankRef": null,
+      "amountAtRisk": 112000
+    },
+    {
+      "type": "missing_credit",
+      "settlementRef": "setl_KtRpKfwWKgwpxG",
+      "bankRef": null,
+      "amountAtRisk": 64200
+    },
+    {
+      "type": "missing_credit",
+      "settlementRef": "setl_QeCMFqT14JcxZ2",
+      "bankRef": null,
+      "amountAtRisk": 18450.75
+    },
+    {
+      "type": "short_credit",
+      "settlementRef": "setl_ZP6zr42aR65r6c",
+      "bankRef": "S41023021",
+      "amountAtRisk": 2870
+    },
+    {
+      "type": "short_credit",
+      "settlementRef": "setl_pMAQetvT5wPxQQ",
+      "bankRef": "S41005201",
+      "amountAtRisk": 1728
+    },
+    {
+      "type": "short_credit",
+      "settlementRef": "setl_cXQ5Ugtaz1gQpg",
+      "bankRef": "S41023558",
+      "amountAtRisk": 1000
+    },
+    {
+      "type": "short_credit",
+      "settlementRef": "setl_zkLwfDUtC66Mz9",
+      "bankRef": "S41014159",
+      "amountAtRisk": 1.01
+    },
+    {
+      "type": "duplicate_credit",
+      "settlementRef": "setl_rQgM9vUfveKQjV",
+      "bankRef": "S41012114",
+      "amountAtRisk": 54300
+    },
+    {
+      "type": "duplicate_credit",
+      "settlementRef": "setl_cXQ5Ugtaz1gQpg",
+      "bankRef": "S41024001",
+      "amountAtRisk": 9000
+    },
+    {
+      "type": "excess_credit",
+      "settlementRef": "setl_PKVZrcc9rSZMrP",
+      "bankRef": "S41018601",
+      "amountAtRisk": 2500.5
+    },
+    {
+      "type": "excess_credit",
+      "settlementRef": "setl_YPHNYkHBVVyZWt",
+      "bankRef": "S41009082",
+      "amountAtRisk": 500
+    },
+    {
+      "type": "orphan_credit",
+      "settlementRef": null,
+      "bankRef": "S41026575",
+      "amountAtRisk": 75000
+    },
+    {
+      "type": "orphan_credit",
+      "settlementRef": null,
+      "bankRef": "S41010623",
+      "amountAtRisk": 18700
+    },
+    {
+      "type": "ambiguous_match",
+      "settlementRef": "setl_ba12hZCq1nCdty",
+      "bankRef": null,
+      "amountAtRisk": 7500,
+      "candidateBankRefs": [
+        "S41026269"
+      ]
+    },
+    {
+      "type": "ambiguous_match",
+      "settlementRef": "setl_g6rG9EcZrw0UkL",
+      "bankRef": null,
+      "amountAtRisk": 7500,
+      "candidateBankRefs": [
+        "S41026269"
+      ]
+    },
+    {
+      "type": "ambiguous_match",
+      "settlementRef": "setl_v114FCsRqs2CNq",
+      "bankRef": null,
+      "amountAtRisk": 4999,
+      "candidateBankRefs": [
+        "S41017259",
+        "S41018845"
+      ]
+    },
+    {
+      "type": "orphan_credit",
+      "settlementRef": null,
+      "bankRef": "S41019062",
+      "amountAtRisk": 2350
+    },
+    {
+      "type": "late_settlement",
+      "settlementRef": "setl_1KnTJkPbnTYZwh",
+      "bankRef": "S41009451",
+      "amountAtRisk": 0
+    },
+    {
+      "type": "late_settlement",
+      "settlementRef": "setl_gpzaHfR23KGu77",
+      "bankRef": "S41024615",
+      "amountAtRisk": 0
+    }
+  ]
+}

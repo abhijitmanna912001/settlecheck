@@ -25,11 +25,25 @@
       "note": "Settled on 18 Nov. No bank credit by 25 Nov, well past the 2-day window."
     },
     {
+      "type": "short_credit",
+      "settlementRef": "setl_QvL5m3SyHp29Wx",
+      "bankRef": "S40177394",
+      "amountAtRisk": 1728,
+      "note": "Expected 86,400.00 but 84,672.00 was credited."
+    },
+    {
       "type": "duplicate_credit",
       "settlementRef": "setl_RaT4s9VcLt51De",
       "bankRef": "S40205562",
       "amountAtRisk": 54300,
       "note": "The same UTR was credited on 18 Nov and again on 19 Nov."
+    },
+    {
+      "type": "excess_credit",
+      "settlementRef": "setl_QzR1r4UbKs37Bc",
+      "bankRef": "S40191006",
+      "amountAtRisk": 500,
+      "note": "Expected 22,150.00 but 22,650.00 was credited."
     },
     {
       "type": "orphan_credit",
@@ -45,20 +59,6 @@
       "candidateBankRefs": ["S40205990", "S40213347"],
       "amountAtRisk": 4999,
       "note": "No UTR. Two bank credits of the same amount fall inside the window, listed in candidateBankRefs."
-    },
-    {
-      "type": "short_credit",
-      "settlementRef": "setl_QvL5m3SyHp29Wx",
-      "bankRef": "S40177394",
-      "amountAtRisk": 1728,
-      "note": "Expected 86,400.00 but 84,672.00 was credited."
-    },
-    {
-      "type": "excess_credit",
-      "settlementRef": "setl_QzR1r4UbKs37Bc",
-      "bankRef": "S40191006",
-      "amountAtRisk": 500,
-      "note": "Expected 22,150.00 but 22,650.00 was credited."
     },
     {
       "type": "late_settlement",

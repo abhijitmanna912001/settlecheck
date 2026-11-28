@@ -1,0 +1,44 @@
+{
+  "name": "Excess credit",
+  "purpose": "Two settlements are credited for more than expected. The extra is money that may have to go back, so it counts as over received, not at risk.",
+  "settlementFile": "04-excess-credit.settlements.csv",
+  "bankFile": "04-excess-credit.bank.csv",
+  "statementEndDate": "2026-11-20",
+  "settlementRows": 8,
+  "bankRows": 9,
+  "bankCredits": 8,
+  "bankDebits": 1,
+  "summary": {
+    "totalSettlements": 8,
+    "matchedCount": 8,
+    "cleanMatchCount": 6,
+    "pendingCount": 0,
+    "exceptionCount": 2,
+    "totalAtRisk": 0,
+    "totalOverReceived": 3000.5,
+    "totalUnverified": 0
+  },
+  "countByType": {
+    "missing_credit": 0,
+    "short_credit": 0,
+    "duplicate_credit": 0,
+    "excess_credit": 2,
+    "ambiguous_match": 0,
+    "orphan_credit": 0,
+    "late_settlement": 0
+  },
+  "exceptions": [
+    {
+      "type": "excess_credit",
+      "settlementRef": "setl_43fd5Fj7JJJ59a",
+      "bankRef": "S40503401",
+      "amountAtRisk": 2500.5
+    },
+    {
+      "type": "excess_credit",
+      "settlementRef": "setl_mKs4g0vSqVVVND",
+      "bankRef": "S40502488",
+      "amountAtRisk": 500
+    }
+  ]
+}

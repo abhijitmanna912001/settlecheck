@@ -191,6 +191,42 @@ export function parseDate(value: string): string | null {
   return `${year}-${pad(month)}-${pad(day)}`
 }
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000
+
+/** Whole calendar days from one ISO date to another. Negative if `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  const fromMs = Date.parse(`${from}T00:00:00Z`)
+  const toMs = Date.parse(`${to}T00:00:00Z`)
+  return Math.round((toMs - fromMs) / MS_PER_DAY)
+}
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+]
+
+/** Turns an ISO date into text for messages: 2026-11-05 becomes "5 Nov 2026". */
+export function formatDisplayDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number)
+  return `${day} ${MONTHS[month - 1]} ${year}`
+}
+
+/** The first and last date in a file, as ISO dates. */
+export interface DateRange {
+  from: string
+  to: string
+}
+
 /**
  * Parses a rupee amount such as "1,24,500.00", "₹999" or "48250.5" into
  * paise. Returns null for anything else: negatives, text, or more than two
@@ -342,11 +378,19 @@ export function parseSettlementCsv(text: string): {
 export function parseBankCsv(text: string): {
   records: BankCredit[]
   issues: InputIssue[]
+  /**
+   * First and last transaction date in the file, counting debits too: a
+   * statement covers a period whatever direction the money moved. Null when
+   * the file has no dated rows.
+   */
+  period: DateRange | null
 } {
   const source = "bankCsv"
   const issues: InputIssue[] = []
   const records: BankCredit[] = []
   const seenIds = new Map<string, number>()
+  // The date of every row, debits included, to work out the period.
+  const allDates: string[] = []
 
   const table = readTable(
     text,
@@ -383,6 +427,7 @@ export function parseBankCsv(text: string): {
     }
 
     const date = readDate(row, source, "txn_date", issues)
+    if (date !== null) allDates.push(date)
 
     // Debit rule (intentional): an explicit DR row is left out of
     // reconciliation, because only money coming in can settle a payout.
@@ -410,5 +455,12 @@ export function parseBankCsv(text: string): {
     }
   }
 
-  return { records, issues }
+  // ISO dates sort correctly as plain text.
+  allDates.sort()
+  const period =
+    allDates.length === 0
+      ? null
+      : { from: allDates[0], to: allDates[allDates.length - 1] }
+
+  return { records, issues, period }
 }

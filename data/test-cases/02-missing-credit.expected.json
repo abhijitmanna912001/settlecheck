@@ -1,0 +1,44 @@
+{
+  "name": "Missing credit",
+  "purpose": "Two settlements never reach the bank, and one is still pending. Shows that a settlement inside its 2-day window is not reported as missing.",
+  "settlementFile": "02-missing-credit.settlements.csv",
+  "bankFile": "02-missing-credit.bank.csv",
+  "statementEndDate": "2026-11-20",
+  "settlementRows": 9,
+  "bankRows": 7,
+  "bankCredits": 6,
+  "bankDebits": 1,
+  "summary": {
+    "totalSettlements": 9,
+    "matchedCount": 6,
+    "cleanMatchCount": 6,
+    "pendingCount": 1,
+    "exceptionCount": 2,
+    "totalAtRisk": 130450.75,
+    "totalOverReceived": 0,
+    "totalUnverified": 0
+  },
+  "countByType": {
+    "missing_credit": 2,
+    "short_credit": 0,
+    "duplicate_credit": 0,
+    "excess_credit": 0,
+    "ambiguous_match": 0,
+    "orphan_credit": 0,
+    "late_settlement": 0
+  },
+  "exceptions": [
+    {
+      "type": "missing_credit",
+      "settlementRef": "setl_PMKX9J2uKp8bfw",
+      "bankRef": null,
+      "amountAtRisk": 112000
+    },
+    {
+      "type": "missing_credit",
+      "settlementRef": "setl_DFabttLy8GJb4L",
+      "bankRef": null,
+      "amountAtRisk": 18450.75
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "name": "Short credit",
+  "purpose": "Two settlements are credited for less than expected: one by a typical 2% fee, one by ₹1.01, just over the ₹1 tolerance. A third is exactly ₹1 short, which is still clean.",
+  "settlementFile": "03-short-credit.settlements.csv",
+  "bankFile": "03-short-credit.bank.csv",
+  "statementEndDate": "2026-11-20",
+  "settlementRows": 9,
+  "bankRows": 10,
+  "bankCredits": 9,
+  "bankDebits": 1,
+  "summary": {
+    "totalSettlements": 9,
+    "matchedCount": 9,
+    "cleanMatchCount": 7,
+    "pendingCount": 0,
+    "exceptionCount": 2,
+    "totalAtRisk": 1729.01,
+    "totalOverReceived": 0,
+    "totalUnverified": 0
+  },
+  "countByType": {
+    "missing_credit": 0,
+    "short_credit": 2,
+    "duplicate_credit": 0,
+    "excess_credit": 0,
+    "ambiguous_match": 0,
+    "orphan_credit": 0,
+    "late_settlement": 0
+  },
+  "exceptions": [
+    {
+      "type": "short_credit",
+      "settlementRef": "setl_y3Mp8vTDuxPCrN",
+      "bankRef": "S40401757",
+      "amountAtRisk": 1728
+    },
+    {
+      "type": "short_credit",
+      "settlementRef": "setl_uwBkjjRFMBSy8Z",
+      "bankRef": "S40403134",
+      "amountAtRisk": 1.01
+    }
+  ]
+}

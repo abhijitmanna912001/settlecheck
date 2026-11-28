@@ -52,7 +52,13 @@ export interface Exception {
   settlementDate?: string
   /** ISO date, YYYY-MM-DD. */
   bankDate?: string
-  /** Plain-language explanation. Always null until the explanation phase. */
+  /**
+   * Plain-language explanation in the language of the run (ReconcileInput
+   * .language), written by the fixed templates in lib/explanations.ts.
+   * reconcile() always fills it in. It is null only on exceptions that come
+   * straight from reconcileRecords(). To show the other language without a
+   * new run, call explainException(exception, language).
+   */
   explanation: string | null
 }
 
@@ -97,7 +103,12 @@ export interface ReconcileSummary {
 }
 
 export interface ReconcileResult {
-  /** Ranked: largest amount first. */
+  /**
+   * Ranked for the dashboard. First by money category: not received (missing,
+   * short), then received extra (duplicate, excess), then unverified
+   * (ambiguous, orphan), then late. Inside a category the largest amount
+   * comes first, and equal amounts are ordered by id.
+   */
   exceptions: Exception[]
   summary: ReconcileSummary
 }
@@ -113,7 +124,7 @@ export interface ReconcileInput {
   bankCsv: string
   /** Last date covered by the bank statement. YYYY-MM-DD or DD/MM/YYYY. */
   statementEndDate: string
-  /** Language for explanations. Accepted now, used in the explanation phase. */
+  /** Language of the explanation written on each exception. */
   language: Language
 }
 

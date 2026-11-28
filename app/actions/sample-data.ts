@@ -5,7 +5,7 @@ import path from "node:path"
 import { cacheLife } from "next/cache"
 
 import { reconcile } from "@/lib/reconciliation"
-import type { ReconcileResult } from "@/lib/types"
+import type { Language, ReconcileResult } from "@/lib/types"
 
 // Each path is written out in full on purpose. At build time Next.js traces
 // which files the server code reads, so it can ship them to Vercel. A path
@@ -14,8 +14,11 @@ const settlementsPath = path.join(process.cwd(), "data", "settlements.csv")
 const bankPath = path.join(process.cwd(), "data", "bank-statement.csv")
 const metadataPath = path.join(process.cwd(), "data", "sample-metadata.json")
 
-// Same files and a deterministic engine, so the result never changes.
-export async function getSampleRun(): Promise<ReconcileResult> {
+// Same files and a deterministic engine, so the result never changes. It is
+// cached once per language, because the language is part of the cache key.
+export async function getSampleRun(
+  language: Language
+): Promise<ReconcileResult> {
   "use cache"
   cacheLife("max")
 
@@ -28,11 +31,6 @@ export async function getSampleRun(): Promise<ReconcileResult> {
     statementEndDate: string
   }
 
-  // The language only affects explanations, which don't exist yet.
-  return reconcile({
-    settlementCsv,
-    bankCsv,
-    statementEndDate,
-    language: "en",
-  })
+  // The language only changes the explanation text, never the numbers.
+  return reconcile({ settlementCsv, bankCsv, statementEndDate, language })
 }
