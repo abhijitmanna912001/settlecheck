@@ -34,22 +34,22 @@ export function RunResults({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-1">
           <h1
             ref={headingRef}
             tabIndex={-1}
-            className="text-2xl font-semibold outline-none"
+            className="text-sm font-medium tracking-wide text-muted-foreground uppercase outline-none"
           >
             Reconciliation results
           </h1>
-          <p className="break-all text-muted-foreground">{source}</p>
+          <p className="text-sm break-all text-muted-foreground">{source}</p>
         </div>
         <Button size="lg" onClick={onCheckAnother}>
           Check another file
         </Button>
       </div>
-      <ResultsView summary={result.summary} rows={rows} />
+      <ResultsView summary={result.summary} rows={rows} animate />
     </div>
   )
 }

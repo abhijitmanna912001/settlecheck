@@ -102,7 +102,8 @@ export function ExceptionsTable({ rows }: { rows: ExceptionRow[] }) {
             // the reference button, because a <tr> can't take focus.
             <TableRow
               key={exception.id}
-              className="cursor-pointer"
+              // A light tint: muted text must keep 4.5:1 on it.
+              className="cursor-pointer hover:bg-primary/[0.03] has-focus-visible:bg-primary/[0.03] [&>td]:py-4"
               onClick={() => openRow(exception.id)}
             >
               {/* On phones the reference sits under the badge, so the amount
@@ -182,7 +183,7 @@ function AmountCell({ exception }: { exception: Exception }) {
   }
   return (
     <div className="flex flex-col items-end gap-0.5">
-      <span className="tabular-nums">
+      <span className="font-semibold tabular-nums">
         {formatRupees(exception.amountAtRisk)}
       </span>
       <span className="text-xs text-muted-foreground">
@@ -204,7 +205,10 @@ function ReferenceButton({
   return (
     <Button
       variant="link"
-      className={cn("h-auto max-w-36 justify-start p-0 sm:max-w-48", className)}
+      className={cn(
+        "h-auto max-w-36 justify-start p-0 sm:max-w-48 dark:text-emerald-300",
+        className
+      )}
       onClick={onClick}
     >
       <span className="sr-only">View details for </span>

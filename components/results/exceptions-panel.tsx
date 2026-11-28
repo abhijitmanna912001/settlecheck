@@ -32,12 +32,20 @@ function rowsFor(rows: ExceptionRow[], filter: Filter) {
 export function ExceptionsPanel({ rows }: { rows: ExceptionRow[] }) {
   return (
     <Tabs defaultValue="all">
-      {/* Fits on desktop. On phones the row scrolls sideways. */}
-      <TabsList className="max-w-full justify-start overflow-x-auto">
+      {/* Fits on desktop. On phones the row scrolls sideways. The bottom
+          padding keeps the active underline inside the scroll area. */}
+      <TabsList
+        variant="line"
+        className="h-auto w-full max-w-full justify-start gap-1 overflow-x-auto border-b pb-2"
+      >
         {filters.map(({ value, label }) => (
-          <TabsTrigger key={value} value={value} className="flex-none">
+          <TabsTrigger
+            key={value}
+            value={value}
+            className="group/tab flex-none px-3 py-1.5"
+          >
             {label}
-            <span className="text-muted-foreground tabular-nums">
+            <span className="rounded-full bg-muted px-1.5 text-xs text-foreground/70 tabular-nums group-data-active/tab:bg-primary/10 group-data-active/tab:text-emerald-800 dark:group-data-active/tab:text-emerald-200">
               {rowsFor(rows, value).length}
             </span>
           </TabsTrigger>
@@ -54,7 +62,7 @@ export function ExceptionsPanel({ rows }: { rows: ExceptionRow[] }) {
           <TabsContent
             key={value}
             value={value}
-            className="pt-2 data-ending-style:hidden"
+            className="pt-4 data-ending-style:hidden"
           >
             {groupRows.length > 0 ? (
               <ExceptionsTable rows={groupRows} />

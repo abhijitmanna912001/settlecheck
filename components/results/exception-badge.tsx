@@ -68,7 +68,7 @@ export function ExceptionBadge({ type }: { type: ExceptionType }) {
   const { label, icon: Icon, className } = exceptionMeta[type]
 
   return (
-    <Badge className={cn(className)}>
+    <Badge className={cn("h-6 px-2.5", className)}>
       <Icon aria-hidden />
       {label}
     </Badge>
